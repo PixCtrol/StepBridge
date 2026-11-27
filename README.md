@@ -146,7 +146,7 @@ sum cannot.
 ## 🔭 Pipeline
 
 <p align="center">
-  <img src="assets/figures/pipeline.webp" width="430" alt="Four-stage pipeline: the two-step constraint, the two teachers, StepBridge combining both signals, and gradient coordination">
+  <img src="assets/figures/pipeline-card.webp" width="430" alt="Four-stage pipeline: the two-step constraint, the two teachers, StepBridge combining both signals, and gradient coordination">
 </p>
 
 <p align="center">
