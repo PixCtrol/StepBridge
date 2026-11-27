@@ -187,13 +187,39 @@ sum cannot.
 ## 🔭 Pipeline
 
 <p align="center">
-  <img src="assets/figures/pipeline-card.webp" width="430" alt="Four-stage pipeline: the two-step constraint, the two teachers, StepBridge combining both signals, and gradient coordination">
+  <a href="assets/figures/pipeline-paper.webp">
+    <img src="assets/figures/pipeline-paper.webp" width="100%"
+         alt="StepBridge overview. Left: the frozen multi-step teacher queries the student-induced trajectory through the training-only Pivot path, while the frozen few-step student supplies the anchor. Right: the student is anchored by comparing the denoised predictions of a fake score network and the anchor score network.">
+  </a>
 </p>
 
 <p align="center">
-  <sub><b>The whole method on one card.</b> Read top to bottom: the constraint, the two teachers,
-  the combination, and the coordination that keeps it stable.</sub>
+  <sub><b>Figure 2.</b> StepBridge combines on-policy trajectory supervision with a frozen
+  higher-step endpoint anchor. The Pivot decoder, reference generator and auxiliary score
+  networks are used during training; inference keeps only the two-step student.
+  &nbsp;·&nbsp; click to open full size</sub>
 </p>
+
+<details>
+<summary><b>What to look at, left to right</b></summary>
+
+<br>
+
+**Left panel — trajectory supervision.** The teacher is queried along the trajectory the
+student actually walks. `Pivot` exposes the intermediate states inside one coarse Euler
+interval, and the target is the teacher's **interval-averaged** velocity `v̄` over that
+window rather than an instantaneous slope. `L_OPD` is assembled here.
+
+**Right panel — endpoint anchoring.** Two score networks read the student's sample: a
+*Fake* one that tracks the student's own output distribution and an *Anchor* one built
+from the frozen few-step generator. Their denoised predictions differ, and that difference
+`g_DMD = (x̂_0,F − x̂_0,A) / ν(y)` becomes the pseudo-gradient that fixes *where* the
+student lands.
+
+**The `Step-Bridge` strip** at the bottom left is the whole idea in one line: two strides
+over a dashed chord.
+
+</details>
 
 <table>
 <tr>
@@ -201,10 +227,10 @@ sum cannot.
 
 #### 🧪 Training-time only
 
-- 🏔 the frozen 50-step teacher
-- 📐 the frozen four-step generator — which also **initialises** the student
+- 🏔 the frozen multi-step teacher
+- 📐 the frozen few-step generator — which also **initialises** the student
 - 🛰 the Pivot decoder that exposes intra-interval states
-- 🎚 two auxiliary flow estimators behind the DMD pseudo-gradient
+- 🎚 two auxiliary score networks behind the DMD pseudo-gradient
 
 </td>
 <td width="50%" valign="top">
@@ -220,25 +246,32 @@ sum cannot.
 </tr>
 </table>
 
+<br>
+
 <p align="center">
   <img src="assets/figures/method.webp" width="100%" alt="Top: a latent corridor whose rings mark network evaluations at 50, 4 and 2 steps. Bottom: three rails — 50-step teacher, 2-step student, frozen 4-step reference — with two-way velocity beams between student and teacher">
 </p>
 
+<p align="center">
+  <sub>An animated reading of the same figure on the
+  <a href="https://visualgenmi.github.io/StepBridge-Page/#method">project page</a> —
+  one clock, two-way queries, interval targets.</sub>
+</p>
+
 <details>
-<summary><b>How the figure works</b> — one clock, two-way queries, interval targets</summary>
+<summary><b>How the animation maps onto the paper figure</b></summary>
 
 <br>
 
-**Point supervision → interval supervision.** Each coarse step contains a window
-of width `w`; the target is the secant `v̄ = (x̂(α+w) − x̂(α)) / (wΔσ)` across the
-whole window, not a tangent at one point.
+**Point supervision → interval supervision.** Each coarse step contains a window of width
+`w`; the target is the secant `v̄ = (x̂(α+w) − x̂(α)) / (wΔσ)` across the whole window, not
+a tangent at one point.
 
-**Two-way queries.** The student proposes the window midpoint; the teacher answers
-with its velocity there. Supervision follows the student's own states instead of a
-fixed schedule.
+**Two-way queries.** The student proposes the window midpoint; the teacher answers with its
+velocity there. Supervision follows the student's own states instead of a fixed schedule.
 
-**One clock.** Teacher, student and reference share a single σ = 1 → 0 progress, so
-equal time with different step counts becomes visible rather than asserted.
+**One clock.** Teacher, student and reference share a single σ = 1 → 0 progress, so equal
+time with different step counts becomes visible rather than asserted.
 
 </details>
 
