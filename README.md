@@ -38,16 +38,14 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 
 ## 🧭 Table of contents
 
-| | |
-| :-- | :-- |
-| 🎯 [Why](#-why-this-exists) | what breaks when you ask for two steps |
-| 🛠 [Method](#-method) | interval-averaged OPD, endpoint anchoring, gradient coordination |
-| 🔭 [Pipeline](#-pipeline) | which pieces train, which pieces ship |
-| 📊 [Results](#-results) | five students, five seeds, one budget |
-| ⚡ [Efficiency](#-efficiency) | where the 51× comes from |
-| 📦 [Release status](#-release-status) | what is here, what is coming |
-| 📝 [Citation](#-citation) | BibTeX |
-| 🤝 [Contact](#-contact) | who to ask |
+- 🎯 **[Why this exists](#-why-this-exists)** — what breaks when you ask for two steps
+- 🛠 **[Method](#-method)** — interval-averaged OPD, endpoint anchoring, gradient coordination
+- 🔭 **[Pipeline](#-pipeline)** — which pieces train, which pieces ship
+- 📊 **[Results](#-results)** — five students, five seeds, one budget
+- ⚡ **[Efficiency](#-efficiency)** — where the 51× comes from
+- 📦 **[Release status](#-release-status)** — what is here, what is coming
+- 📝 **[Citation](#-citation)** — BibTeX
+- 🤝 **[Contact](#-contact)** — who to ask
 
 ---
 
