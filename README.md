@@ -36,6 +36,13 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 
 </div>
 
+> [!IMPORTANT]
+> **The full code will be uploaded to this repository.**
+> Training code, config and checkpoints are being prepared for release — the
+> folder structure above is in place, and every directory states what will land
+> in it. Until then, the [project page](https://visualgenmi.github.io/StepBridge-Page/)
+> carries the method, the figures, the tables and 15 side-by-side comparisons.
+
 <p align="center">
   <img src="assets/brand/banner-glow.png" width="100%" alt="StepBridge: unifying trajectory and distribution supervision for efficient two-step diffusion generation">
 </p>
@@ -300,9 +307,13 @@ student's footprint, unchanged.
 | | |
 | :-- | :-- |
 | 📄 Paper | in preparation — the project page carries the current write-up |
-| 💻 Code | this repository, being packaged |
-| ⚙️ Configs | coming with the code |
-| 🧱 Checkpoints | coming with the code |
+| 💻 Code | **will be uploaded to this repository** once it is packaged |
+| ⚙️ Configs | uploaded together with the code |
+| 🧱 Checkpoints | uploaded together with the code |
+
+The release is one upload, not a trickle: training code, configs, and
+checkpoints will all land here at the same time, so a clone at that point
+reproduces the tables end to end.
 
 Meanwhile, the project page has the full method, every figure, the ablation
 tables and **15 side-by-side video comparisons**:
