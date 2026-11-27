@@ -21,11 +21,11 @@ Code, configs and checkpoints are being prepared for release.
 ## Citation
 
 ```bibtex
-@article{song2026stepbridge,
-  title   = {Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation},
-  author  = {Song, Zhijun and Liu, Yinbo and Zhang, Peng and Zhou, Yang and Wang, Fei and Zhou, Daiguo and Luan, Jian},
-  journal = {arXiv preprint},
-  year    = {2027}
+@misc{song2026stepbridge,
+  title        = {Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation},
+  author       = {Song, Zhijun and Liu, Yinbo and Zhang, Peng and Zhou, Yang and Wang, Fei and Zhou, Daiguo and Luan, Jian},
+  year         = {2027},
+  howpublished = {\url{https://visualgenmi.github.io/StepBridge-Page/}}
 }
 ```
 
