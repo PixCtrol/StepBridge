@@ -1,15 +1,13 @@
 <div align="center">
 
-<!-- the emblem is animated (SMIL) and doubles as a link to the project page -->
-<a href="https://visualgenmi.github.io/StepBridge-Page/">
-  <img src="assets/brand/emblem-animated.svg" width="124" height="124" alt="StepBridge emblem">
-</a>
-
 <h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark-dark.svg">
-    <img src="assets/brand/wordmark-light.svg" width="330" alt="StepBridge">
-  </picture>
+  <a href="https://visualgenmi.github.io/StepBridge-Page/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.svg">
+      <img src="assets/brand/lockup-light.svg" width="392"
+           alt="StepBridge — Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation">
+    </picture>
+  </a>
 </h1>
 
 <p>
