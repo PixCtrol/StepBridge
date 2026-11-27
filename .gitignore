@@ -1,0 +1,43 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# environments
+.venv/
+venv/
+env/
+
+# tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# experiment output: checkpoints, samples, logs are never committed
+outputs/
+runs/
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+wandb/
+logs/
+*.log
+
+# data: latents and videos are large and machine specific.
+# Anchored to the repository root on purpose -- a bare `data/` would also ignore
+# the package directory `stepbridge/data/`.
+/data/
+latents/
+*.mp4
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -45,6 +45,7 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 ## 🧭 Table of contents
 
 - 🎯 **[Why this exists](#-why-this-exists)** — what breaks when you ask for two steps
+- 📁 **[Repository layout](#-repository-layout)** — where each part will live
 - 🛠 **[Method](#-method)** — interval-averaged OPD, endpoint anchoring, gradient coordination
 - 🔭 **[Pipeline](#-pipeline)** — which pieces train, which pieces ship
 - 📊 **[Results](#-results)** — five students, five seeds, one budget
@@ -92,6 +93,33 @@ against the trajectory objective:
 naive sum   →  VBench Total 82.40 (anchor alone)  ↓  81.04
 StepBridge  →                                 →  83.17
 ```
+
+---
+
+## 📁 Repository layout
+
+The skeleton is in place and each folder carries a short README describing what
+will land there, so nothing is a mystery when the code arrives.
+
+```
+StepBridge/
+├── configs/            one YAML per experiment (SMD, DMD, DMD2, ADV, rCM; 1.3B and 14B)
+├── stepbridge/         the importable package
+│   ├── models/         DiT wrappers, the training-only Pivot decoder, the estimators
+│   ├── distill/        OPD · endpoint anchoring · gradient coordination
+│   ├── data/           fixed prompt set, latent cache, frame conventions
+│   └── utils/          sampling, distributed helpers, logging, seeding
+├── scripts/            thin entry points: train, infer, evaluate, prepare latents
+├── examples/           copy-paste commands, one per workflow
+├── docs/               longer notes on the method and the gradient geometry
+├── assets/             brand art and the figures used by this README
+└── tools/              figure / table / banner builders for the project page
+```
+
+| Folder | Filled |
+| :-- | :-- |
+| `assets/` | ✅ complete |
+| `configs/`, `stepbridge/`, `scripts/`, `examples/`, `docs/` | ⏳ with the release |
 
 ---
 

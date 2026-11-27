@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use StepBridge, please cite the work as below."
+title: "StepBridge: Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation"
+type: software
+authors:
+  - family-names: Song
+    given-names: Zhijun
+  - family-names: Liu
+    given-names: Yinbo
+  - family-names: Zhang
+    given-names: Peng
+  - family-names: Zhou
+    given-names: Yang
+  - family-names: Wang
+    given-names: Fei
+  - family-names: Zhou
+    given-names: Daiguo
+  - family-names: Luan
+    given-names: Jian
+abstract: >-
+  StepBridge improves any few-step video diffusion student by pairing on-policy
+  trajectory distillation with a frozen higher-step endpoint anchor, and by
+  coordinating the two gradients so they stop fighting. The deployed student is
+  the same two-step sampler, with no auxiliary heads and no extra evaluations.
+keywords:
+  - diffusion distillation
+  - few-step generation
+  - video generation
+  - distribution matching
+  - on-policy distillation
+repository-code: "https://github.com/VisualGenMi/StepBridge"
+url: "https://visualgenmi.github.io/StepBridge-Page/"
