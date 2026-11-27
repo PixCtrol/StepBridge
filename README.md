@@ -1,17 +1,20 @@
 <div align="center">
 
-<!-- clicking the mark opens the project page -->
+<!-- the emblem is animated (SMIL) and doubles as a link to the project page -->
 <a href="https://visualgenmi.github.io/StepBridge-Page/">
-  <img src="https://visualgenmi.github.io/StepBridge-Page/docs/logo-animated.svg" width="120" height="120" alt="StepBridge">
+  <img src="assets/brand/emblem-animated.svg" width="124" height="124" alt="StepBridge emblem">
 </a>
 
 <h1>StepBridge</h1>
 
-**Unifying Trajectory and Distribution Supervision<br>for Efficient Two-Step Diffusion Generation**
+<p>
+  <b>Unifying Trajectory and Distribution Supervision<br>
+  for Efficient Two-Step Diffusion Generation</b>
+</p>
 
 <p>
-  <a href="https://visualgenmi.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Open-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
-  <a href="#status"><img src="https://img.shields.io/badge/CODE-Coming%20soon-c98a3f?style=for-the-badge&labelColor=0a0f1c&logo=python&logoColor=white" alt="Code status"></a>
+  <a href="https://visualgenmi.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Explore-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
+  <a href="#-release-status"><img src="https://img.shields.io/badge/CODE-Coming%20soon-c98a3f?style=for-the-badge&labelColor=0a0f1c&logo=python&logoColor=white" alt="Code status"></a>
 </p>
 
 <p>
@@ -19,6 +22,7 @@
   <img src="https://img.shields.io/badge/latency-1.84%20s%2Fvideo-285FA6?style=flat-square" alt="1.84 s per video">
   <img src="https://img.shields.io/badge/auxiliary%20modules-0-4a4a8f?style=flat-square" alt="Zero auxiliary modules">
   <img src="https://img.shields.io/badge/backbones-1.3B%20%C2%B7%2014B-6A63A8?style=flat-square" alt="1.3B and 14B">
+  <img src="https://img.shields.io/badge/objectives-SMD%20%C2%B7%20DMD%20%C2%B7%20DMD2%20%C2%B7%20ADV%20%C2%B7%20rCM-c98a3f?style=flat-square" alt="Supported objectives">
 </p>
 
 <p><i>Two-step video distillation that keeps the trajectory in sight.<br>
@@ -26,180 +30,244 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 
 </div>
 
-<br>
-
 <p align="center">
-  <a href="https://visualgenmi.github.io/StepBridge-Page/">
-    <img src="https://visualgenmi.github.io/StepBridge-Page/docs/hero.webp" width="100%" alt="StepBridge project page">
-  </a>
+  <img src="assets/brand/banner.png" width="100%" alt="StepBridge: unifying trajectory and distribution supervision for efficient two-step diffusion generation">
 </p>
 
 ---
 
-## Table of contents
+## 🧭 Table of contents
 
-- **Overview** — [The problem](#the-problem) · [The idea](#the-idea) · [How it works](#how-it-works) · [Pipeline](#pipeline)
-- **Numbers** — [Results](#results) · [Efficiency](#efficiency)
-- **Project** — [Status](#status) · [Citation](#citation) · [Contact](#contact)
+| | |
+| :-- | :-- |
+| 🎯 [Why](#-why-this-exists) | what breaks when you ask for two steps |
+| 🛠 [Method](#-method) | interval-averaged OPD, endpoint anchoring, gradient coordination |
+| 🔭 [Pipeline](#-pipeline) | which pieces train, which pieces ship |
+| 📊 [Results](#-results) | five students, five seeds, one budget |
+| ⚡ [Efficiency](#-efficiency) | where the 51× comes from |
+| 📦 [Release status](#-release-status) | what is here, what is coming |
+| 📝 [Citation](#-citation) | BibTeX |
+| 🤝 [Contact](#-contact) | who to ask |
 
 ---
 
-## The problem
+## 🎯 Why this exists
 
 Compressing video generation into two steps leaves a student with almost no room
-to recover from error. Two kinds of teachers exist, and each has one half of what
-the student needs.
+to recover from error. Two kinds of teachers exist, and each holds only half of
+what the student needs.
 
-<table width="100%">
+<table>
 <tr>
 <td width="50%" valign="top">
 
-### ⚠️ Multi-step teacher
-Knows *how* to move, but is queried off-policy — along a path the student never
-walks, at states the student never visits. The supervision therefore describes
-a trajectory that is not the one being deployed.
+#### ⚠️ The multi-step teacher
+
+Knows *how* to move, but is queried **off-policy** — along a path the student
+never walks, at states the student never visits. Its supervision describes a
+trajectory that will not be the one deployed.
 
 </td>
 <td width="50%" valign="top">
 
-### ⚠️ Pre-distilled few-step generator
+#### ⚠️ The few-step generator
+
 Knows *where* to land, but says nothing about the route. Matching its output
-distribution gives no per-step guidance, and its own failures get copied over.
+distribution gives no per-step guidance, and its own failure modes get copied
+over.
 
 </td>
 </tr>
 </table>
 
-The natural move — add both losses — actively hurts. At the measured probe the
+The obvious fix — add both losses — actively **hurts**. At the measured probe the
 two gradients point **107.3° apart**, so the auxiliary term drags the update
-against the trajectory it is supposed to follow: a plain sum drops the VBench
-Total of the SMD student from 82.40 (anchor alone) to **81.04**.
+against the trajectory objective:
+
+```
+naive sum   →  VBench Total 82.40 (anchor alone)  ↓  81.04
+StepBridge  →                                 →  83.17
+```
 
 ---
 
-## The idea
+## 🛠 Method
 
-Keep both signals, but **let the trajectory objective own the direction**.
+Three pieces, each answering one of those failures.
 
-| | |
-| --- | --- |
-| **1 · Interval-averaged on-policy distillation** | A training-only Pivot path exposes intermediate states *inside* one coarse Euler step, so the teacher is queried at states the student actually reaches, and the student matches the teacher's **mean velocity over a finite window** rather than an instantaneous slope. |
-| **2 · Anchored endpoint matching** | A frozen four-step generator supplies reference samples; a second estimator tracks the student's own endpoint distribution. Their denoised-prediction gap becomes the pseudo-gradient, anchoring *where* the student lands — not any per-step target. |
-| **3 · Gradient coordination** | A norm controller sets the effective DMD weight, and asymmetric projection removes only the component of the auxiliary gradient that opposes OPD. |
+<table>
+<tr>
+<td width="33%" valign="top">
+
+#### 1️⃣ Interval-averaged OPD
+
+A training-only boundary-preserving Pivot path exposes intermediate states
+*inside* one coarse Euler step, so the teacher is queried at states the student
+actually reaches.
+
+The student matches the teacher's **mean velocity over a finite window**, not an
+instantaneous slope. As `w → 0` this recovers ordinary point-wise supervision.
+
+</td>
+<td width="33%" valign="top">
+
+#### 2️⃣ Anchored endpoint matching
+
+A frozen four-step generator supplies reference samples; a second estimator
+tracks the student's own endpoint distribution. Their denoised-prediction gap
+becomes the pseudo-gradient, anchoring **where** the student lands — never a
+per-step target.
+
+</td>
+<td width="33%" valign="top">
+
+#### 3️⃣ Gradient coordination
+
+A norm controller sets the effective DMD weight; asymmetric projection removes
+only the component of the auxiliary gradient that opposes OPD.
+
+The trajectory direction is **never modified**.
+
+</td>
+</tr>
+</table>
+
+**The projection, in two lines**
 
 ```
 g~_D    = g_D − βs · min(0, g_Oᵀ g_D) / (‖g_O‖² + ε) · g_O
 g_total = g_O + λ_eff · g~_D
 ```
 
-The OPD direction is **never modified**. Only the auxiliary signal is trimmed,
-and only where it fights back — which is why the gain survives the conflict that
-a naive sum cannot.
+`g_O` is OPD, `g_D` is DMD. Only the part of `g_D` that points *backwards* along
+`g_O` is removed — which is exactly why the gain survives a conflict that a plain
+sum cannot.
 
 ---
 
-## How it works
+## 🔭 Pipeline
 
 <p align="center">
-  <img src="https://visualgenmi.github.io/StepBridge-Page/docs/method.webp" width="100%" alt="Top: a latent corridor whose rings mark network evaluations at 50, 4 and 2 steps. Bottom: three rails — 50-step teacher, 2-step student, frozen 4-step reference — with two-way velocity beams between student and teacher.">
+  <img src="assets/figures/pipeline.webp" width="100%" alt="Four-stage pipeline: the two-step constraint, the two teachers, StepBridge combining both signals, and gradient coordination">
 </p>
 
-**Point supervision → interval supervision.** Each coarse step contains a window
-of width `w`; the target is the secant `v̄ = (x̂(α+w) − x̂(α)) / (wΔσ)` over that
-whole window. As `w → 0` this recovers ordinary point-wise velocity supervision.
-
-**Two-way queries.** The student proposes the window midpoint, the teacher
-answers with its velocity there. Supervision follows the student's own states
-instead of a fixed schedule.
-
-**One clock.** Teacher, student and reference share a single σ = 1 → 0 progress,
-so equal time with different step counts becomes visible rather than asserted.
-
----
-
-## Pipeline
-
-<p align="center">
-  <img src="https://visualgenmi.github.io/StepBridge-Page/docs/abstract.webp" width="100%" alt="The method as a four-stage flowchart: the two-step constraint, the two teachers, StepBridge combining both signals, and gradient coordination.">
-</p>
-
-<table width="100%">
+<table>
 <tr>
 <td width="50%" valign="top">
 
-**Training-time only**
+#### 🧪 Training-time only
 
-- the frozen 50-step teacher
-- the frozen four-step generator (also initialises the student)
-- the Pivot decoder that exposes intra-interval states
-- two auxiliary flow estimators behind the DMD pseudo-gradient
+- 🏔 the frozen 50-step teacher
+- 📐 the frozen four-step generator — which also **initialises** the student
+- 🛰 the Pivot decoder that exposes intra-interval states
+- 🎚 two auxiliary flow estimators behind the DMD pseudo-gradient
 
 </td>
 <td width="50%" valign="top">
 
-**Shipped**
+#### 🚀 Shipped
 
-- the two-step student, and nothing else
-- same sampler, same 2 NFE, same memory
-- no extra heads, no extra forward passes
+- ✅ the two-step student, and nothing else
+- ✅ same sampler, same **2 NFE**, same memory
+- ✅ no extra heads, no extra forward passes
+- ✅ drop-in on top of an existing student
 
 </td>
 </tr>
 </table>
 
+<p align="center">
+  <img src="assets/figures/method.webp" width="100%" alt="Top: a latent corridor whose rings mark network evaluations at 50, 4 and 2 steps. Bottom: three rails — 50-step teacher, 2-step student, frozen 4-step reference — with two-way velocity beams between student and teacher">
+</p>
+
+<details>
+<summary><b>How the figure works</b> — one clock, two-way queries, interval targets</summary>
+
+<br>
+
+**Point supervision → interval supervision.** Each coarse step contains a window
+of width `w`; the target is the secant `v̄ = (x̂(α+w) − x̂(α)) / (wΔσ)` across the
+whole window, not a tangent at one point.
+
+**Two-way queries.** The student proposes the window midpoint; the teacher answers
+with its velocity there. Supervision follows the student's own states instead of a
+fixed schedule.
+
+**One clock.** Teacher, student and reference share a single σ = 1 → 0 progress, so
+equal time with different step counts becomes visible rather than asserted.
+
+</details>
+
 ---
 
-## Results
+## 📊 Results
 
-VBench Total at two steps, five seeds. Each row is the student's own score
-before and after StepBridge — the inference budget never changes.
+VBench Total at two steps, five seeds. Each row is the student's own score before
+and after StepBridge — the inference budget never changes.
 
 | Student | Two-step | + StepBridge | Δ | Gap recovered |
-| --- | --- | --- | --- | --- |
-| SMD | 81.02 | **83.17** | +2.15 | 66.8 % |
-| DMD | 82.74 | **83.78** | +1.04 | 106 % (beats 4-step 83.72) |
-| DMD2 | 83.13 | **83.31** | +0.18 | 15.9 % |
-| ADV | 80.44 | **81.22** | +0.78 | 60.0 % |
-| rCM | 83.51 | **84.19** | +0.68 | 76.4 % |
+| :-- | --: | --: | --: | --: |
+| **SMD** | 81.02 | **83.17** | +2.15 | 66.8 % |
+| **DMD** | 82.74 | **83.78** | +1.04 | 106 % · beats 4-step 83.72 |
+| **DMD2** | 83.13 | **83.31** | +0.18 | 15.9 % |
+| **ADV** | 80.44 | **81.22** | +0.78 | 60.0 % |
+| **rCM** | 83.51 | **84.19** | +0.68 | 76.4 % |
 
-The pattern holds across paradigms: purely trajectory-based students (SMD, ADV,
-rCM) gain the most, distribution-based students (DMD, DMD2) gain less but never
-regress, and on 14B the SMD student recovers 94.3 % of its four-step gap.
+<p align="center">
+  <img src="assets/figures/results.webp" width="100%" alt="Five delta cards for SMD, DMD, DMD2, ADV and rCM">
+</p>
 
-## Efficiency
+**Reading it**
+
+- 🟦 purely trajectory-based students (SMD, ADV, rCM) gain the most — they were
+  the ones missing a landing target;
+- 🟧 distribution-based students (DMD, DMD2) gain less but never regress; DMD
+  ends up above its own **four-step** reference;
+- 🟪 on the 14B backbone the SMD student recovers **94.3 %** of its four-step gap.
+
+---
+
+## ⚡ Efficiency
 
 | | Value |
-| --- | --- |
+| :-- | --: |
 | DiT evaluations | **2** |
 | Latency per video | **1.84 s** |
 | Peak memory | 18.4 GB |
 | 50-step teacher reference | 95.0 s |
-| Speed-up | **×51** |
+| Speed-up over the teacher | **×51** |
 | Auxiliary modules at inference | **0** |
+
+Nothing in the table is paid for by StepBridge: the third row is the *base*
+student's footprint, unchanged.
 
 ---
 
-## Status
+## 📦 Release status
 
-This repository currently holds the project documentation. Training code,
-configuration files and checkpoints are being prepared for release.
+| | |
+| :-- | :-- |
+| 📄 Paper | in preparation — the project page carries the current write-up |
+| 💻 Code | this repository, being packaged |
+| ⚙️ Configs | coming with the code |
+| 🧱 Checkpoints | coming with the code |
 
-While waiting, the project page carries the full method, the figures, the
-ablation tables and **15 side-by-side video comparisons**:
-
-<p align="center">
-  <a href="https://visualgenmi.github.io/StepBridge-Page/"><b>visualgenmi.github.io/StepBridge-Page</b></a>
-</p>
+Meanwhile, the project page has the full method, every figure, the ablation
+tables and **15 side-by-side video comparisons**:
 
 <p align="center">
   <a href="https://visualgenmi.github.io/StepBridge-Page/">
-    <img src="https://visualgenmi.github.io/StepBridge-Page/docs/video-wall.webp" width="100%" alt="Six side-by-side comparisons: base two-step student on the left of each cell, StepBridge counterpart on the right">
+    <img src="assets/figures/video-wall.webp" width="100%" alt="Six side-by-side comparisons: the base two-step student on the left of each cell, its StepBridge counterpart on the right">
   </a>
+</p>
+
+<p align="center">
+  <a href="https://visualgenmi.github.io/StepBridge-Page/"><b>→ visualgenmi.github.io/StepBridge-Page</b></a>
 </p>
 
 ---
 
-## Citation
+## 📝 Citation
 
 ```bibtex
 @misc{song2026stepbridge,
@@ -210,18 +278,21 @@ ablation tables and **15 side-by-side video comparisons**:
 }
 ```
 
-## Contact
+---
 
-**MiLM Plus, Xiaomi Inc.** &middot; **School of Computer Science, Wuhan University**
+## 🤝 Contact
 
-Questions about the method or the release? Open an issue in this repository.
+**MiLM Plus, Xiaomi Inc.** · **School of Computer Science, Wuhan University**
+
+- 🐛 questions about the method or the release → open an [issue](https://github.com/VisualGenMi/StepBridge/issues)
+- 📮 correspondence → the corresponding author listed on the [project page](https://visualgenmi.github.io/StepBridge-Page/)
 
 <br>
 
 <div align="center">
-  <a href="https://visualgenmi.github.io/StepBridge-Page/">Project page</a> ·
-  <a href="https://github.com/VisualGenMi/StepBridge-Page">Page source</a> ·
-  <a href="https://github.com/VisualGenMi">Organisation</a>
+  <a href="https://visualgenmi.github.io/StepBridge-Page/">🌐 Project page</a> ·
+  <a href="https://github.com/VisualGenMi/StepBridge-Page">🧩 Page source</a> ·
+  <a href="https://github.com/VisualGenMi">🏛 Organisation</a>
   <br><br>
   <sub>Figures and videos © the paper's authors.</sub>
 </div>
