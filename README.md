@@ -39,7 +39,7 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 </div>
 
 <p align="center">
-  <img src="assets/brand/banner.png" width="100%" alt="StepBridge: unifying trajectory and distribution supervision for efficient two-step diffusion generation">
+  <img src="assets/brand/banner-glow.png" width="100%" alt="StepBridge: unifying trajectory and distribution supervision for efficient two-step diffusion generation">
 </p>
 
 ---
