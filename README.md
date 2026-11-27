@@ -5,11 +5,19 @@
   <img src="assets/brand/emblem-animated.svg" width="124" height="124" alt="StepBridge emblem">
 </a>
 
-<h1>StepBridge</h1>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark-dark.svg">
+    <img src="assets/brand/wordmark-light.svg" width="330" alt="StepBridge">
+  </picture>
+</h1>
 
 <p>
-  <b>Unifying Trajectory and Distribution Supervision<br>
-  for Efficient Two-Step Diffusion Generation</b>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/subtitle-dark.svg">
+    <img src="assets/brand/subtitle-light.svg" width="700"
+         alt="Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation">
+  </picture>
 </p>
 
 <p>
