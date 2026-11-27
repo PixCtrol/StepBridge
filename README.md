@@ -213,7 +213,7 @@ and after StepBridge — the inference budget never changes.
 | **[SMD](https://zjwfufu.github.io/SMD-Page/)** | 81.02 | **83.17** | +2.15 | 66.8 % |
 | **[DMD](https://arxiv.org/abs/2311.18828)** | 82.74 | **83.78** | +1.04 | 106 % · beats 4-step 83.72 |
 | **[DMD2](https://tianweiy.github.io/dmd2/)** | 83.13 | **83.31** | +0.18 | 15.9 % |
-| **[ADV](https://arxiv.org/abs/2311.17042)** | 80.44 | **81.22** | +0.78 | 60.0 % |
+| **[ADV](https://adaptive-video-distillation.github.io/)** | 80.44 | **81.22** | +0.78 | 60.0 % |
 | **[rCM](https://research.nvidia.com/labs/dir/rcm)** | 83.51 | **84.19** | +0.68 | 76.4 % |
 
 <p align="center">
@@ -240,7 +240,7 @@ training loop changes, so the comparison is like-for-like.
 | **SMD** | Simplifying and Improving On-Policy Distillation for Few-Step Diffusion | [project page](https://zjwfufu.github.io/SMD-Page/) · [code](https://github.com/zjwfufu/SMD) · [arXiv 2610.18472](https://arxiv.org/abs/2610.18472) |
 | **DMD** | One-step Diffusion with Distribution Matching Distillation | [arXiv 2311.18828](https://arxiv.org/abs/2311.18828) · [code](https://github.com/tianweiy/DMD2) |
 | **DMD2** | Improved Distribution Matching Distillation for Fast Image Synthesis | [project page](https://tianweiy.github.io/dmd2/) · [code](https://github.com/tianweiy/DMD2) · [arXiv 2405.14867](https://arxiv.org/abs/2405.14867) |
-| **ADV** (ADD) | Adversarial Diffusion Distillation | [arXiv 2311.17042](https://arxiv.org/abs/2311.17042) · [code](https://github.com/Stability-AI/generative-models) |
+| **ADV** | Adaptive Video Distillation: Mitigating Oversaturation and Temporal Collapse in Few-Step Generation | [project page](https://adaptive-video-distillation.github.io/) · [code](https://github.com/yuyangyou/Adaptive-Video-Distillation) · [arXiv 2603.21864](https://arxiv.org/abs/2603.21864) |
 | **rCM** | Large Scale Diffusion Distillation via Score-Regularized Continuous-Time Consistency | [project page](https://research.nvidia.com/labs/dir/rcm) · [code](https://github.com/NVlabs/rcm) · [arXiv 2510.08431](https://arxiv.org/abs/2510.08431) |
 
 ---
