@@ -74,12 +74,14 @@ function check(name, ok, detail = "") {
 }
 
 check("title", (await evaluate("document.title")).includes("StepBridge"));
-check("cinema playlist has 15 clips", (await evaluate("JSON.parse(document.querySelector('#videoData').textContent).length")) === 15);
-check("wall renders six tiles", (await evaluate("document.querySelectorAll('.tile').length")) === 6);
-check("wall is three columns", (await evaluate("getComputedStyle(document.querySelector('.cinema__wall')).gridTemplateColumns.split(' ').length")) === 3, "");
-check("hero hosts the wall", (await evaluate("!!document.querySelector('.hero #cinema')")) === true);
-check("fire-dragon 1.3B clip is gone", !(await evaluate("document.querySelector('#videoData').textContent")).includes("1.3B.DMD.fire_dragon"));
-check("no model toggle left", (await evaluate("document.querySelectorAll('.cinema .segmented').length")) === 0);
+const manifest = await evaluate("JSON.parse(document.querySelector('#videoManifest').textContent)");
+const mCounts = { two: manifest.two.length, four: manifest.four.length, seed: manifest.seed.length };
+check("gallery manifest loaded", mCounts.two === 37 && mCounts.four === 21 && mCounts.seed === 7, JSON.stringify(mCounts));
+check("grid renders nine tiles", (await evaluate("document.querySelectorAll('#gridWall .vtile').length")) === 9);
+check("grid has family chips", (await evaluate("document.querySelectorAll('#gridChips .chip').length")) === 7);
+check("wall renders every four-step clip", (await evaluate("document.querySelectorAll('#wallGroups .vcard').length")) === 21, "");
+check("deck renders seven cards", (await evaluate("document.querySelectorAll('#deckHand .vdeck__card').length")) === 7);
+check("old cinema wall is gone", (await evaluate("document.querySelectorAll('.cinema, .tile').length")) === 0);
 
 // Scroll the whole page so lazy-loaded figures get requested.
 await evaluate(`(async () => {
@@ -93,7 +95,7 @@ await evaluate(`(async () => {
   await new Promise(r => setTimeout(r, 500));
 })()`);
 await sleep(1200);
-check("figures loaded", await evaluate(`Array.from(document.images).filter(i => !i.closest('.cinema__thumb')).every(i => i.complete && i.naturalWidth > 0)`), await evaluate(`JSON.stringify(Array.from(document.images).filter(i => !i.closest('.cinema__thumb') && !(i.complete && i.naturalWidth > 0)).map(i => i.getAttribute('src')))`));
+check("figures loaded", await evaluate(`Array.from(document.images).filter(i => true).every(i => i.complete && i.naturalWidth > 0)`), await evaluate(`JSON.stringify(Array.from(document.images).filter(i => true && !(i.complete && i.naturalWidth > 0)).map(i => i.getAttribute('src')))`));
 check("fonts ready", await evaluate("document.fonts.status === 'loaded'"));
 
 check("hero emblem rendered", (await evaluate("document.querySelectorAll('.emblem__svg .emblem__steps').length")) === 1);
@@ -118,37 +120,74 @@ check("abstract markers light their stage", refLink.lit === true && refLink.othe
 
 
 const autoPlay = await evaluate(`(async () => {
-  document.querySelector('#videos').scrollIntoView();
-  await new Promise(r => setTimeout(r, 1200));
-  const tiles = [...document.querySelectorAll('.tile__video')].filter(v => v.getAttribute('src'));
-  return { n: tiles.length, paused: tiles.filter(v => v.paused).length, src: tiles[0]?.getAttribute('src') || "" };
+  document.querySelector(".vgal").scrollIntoView();
+  await new Promise((r) => setTimeout(r, 1800));
+  const tiles = [...document.querySelectorAll(".vtile__video")].filter((v) => v.getAttribute("src"));
+  return { n: tiles.length, playing: tiles.filter((v) => !v.paused).length, src: tiles[0]?.getAttribute("src") || "" };
 })()`);
+check("nine tiles autoplay in the grid", autoPlay.n === 9 && autoPlay.playing >= 7 && autoPlay.src.includes("assets/videos/2step/"), JSON.stringify(autoPlay));
+
+const deckHover = await evaluate(`(async () => {
+  const hand = document.querySelector("#deckHand");
+  const cards = [...hand.querySelectorAll(".vdeck__card")];
+  const mid = cards[3];
+  const before = getComputedStyle(mid).getPropertyValue("--sc").trim();
+  mid.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 420));
+  const after = getComputedStyle(mid).getPropertyValue("--sc").trim();
+  const front = mid.classList.contains("is-front");
+  const dimmed = cards.filter((c) => c !== mid && c.classList.contains("is-dim")).length;
+  return { before, after, front, dimmed, total: cards.length };
+})()`);
+check("deck fans on hover", deckHover.front === true && deckHover.dimmed === deckHover.total - 1 && parseFloat(deckHover.after) > parseFloat(deckHover.before), JSON.stringify(deckHover));
+
+const wallPlay = await evaluate(`(async () => {
+  const card = document.querySelector("#wallGroups .vcard");
+  card.click();
+  await new Promise((r) => setTimeout(r, 700));
+  const v = card.querySelector(".vcard__video");
+  return { playing: card.classList.contains("is-playing"), src: v?.getAttribute("src") || "", count: document.querySelectorAll(".vcard.is-playing").length };
+})()`);
+check("wall card plays in place, one at a time", wallPlay.playing === true && wallPlay.count === 1 && wallPlay.src.includes("assets/videos/4step/"), JSON.stringify(wallPlay));
+
 const labelRow = await evaluate(`(() => {
-  const tile = document.querySelector('.tile');
-  const legend = tile.querySelector('.tile__legend');
-  const vid = tile.querySelector('.tile__video');
+  const tile = document.querySelector('#gridWall .vtile');
+  const vid = tile.querySelector('.vtile__video');
+  const l = tile.querySelector('.vtile__tag--l');
+  const r = tile.querySelector('.vtile__tag--r');
   return {
-    hasLegend: !!legend,
-    text: legend ? legend.textContent.replace(/\s+/g, ' ').trim() : '',
+    l: l ? l.textContent.trim() : '',
+    r: r ? r.textContent.trim() : '',
     natural: [vid.videoWidth, vid.videoHeight],
     fit: getComputedStyle(vid).objectFit,
-    ratio: getComputedStyle(tile.querySelector('.tile__frame')).aspectRatio,
+    ratio: getComputedStyle(tile.querySelector('.vtile__frame')).aspectRatio,
   };
 })()`);
-check("pair labels are HTML, not baked in", labelRow.hasLegend && /Original/i.test(labelRow.text) && /StepBridge/i.test(labelRow.text), JSON.stringify(labelRow.text));
-check("clips are 1664x480 without the title strip", labelRow.natural[0] === 1664 && labelRow.natural[1] === 480, JSON.stringify(labelRow.natural));
-check("tiles never crop the frame", labelRow.fit === "contain", labelRow.fit);
-
-check("wall autoplays six tiles", autoPlay.n === 6 && autoPlay.paused === 0 && autoPlay.src.includes("assets/videos/"), JSON.stringify(autoPlay));
+check("pair labels are drawn by the page", labelRow.l === "2-STEP" && labelRow.r === "+ STEPBRIDGE", labelRow.l + " / " + labelRow.r);
+check("clips are 1664x480 with no baked title strip", labelRow.natural[0] === 1664 && labelRow.natural[1] === 480, JSON.stringify(labelRow.natural));
+check("no built-in controls on the tiles", (await evaluate("document.querySelectorAll('#gridWall video[controls]').length")) === 0);
 
 const advanced = await evaluate(`(async () => {
-  const before = document.querySelector('#cinemaPage').textContent;
-  const t0 = document.querySelector('.tile__title').textContent;
-  document.querySelector('#nextSet').click();
-  await new Promise(r => setTimeout(r, 700));
-  return { before, after: document.querySelector('#cinemaPage').textContent, t0, t1: document.querySelector('.tile__title').textContent };
+  const before = document.querySelector('#gridPage').textContent;
+  const t0 = document.querySelector('#gridWall .vtile__title').textContent;
+  document.querySelector('#gridNext').click();
+  await new Promise((r) => setTimeout(r, 700));
+  return { before, after: document.querySelector('#gridPage').textContent, t0, t1: document.querySelector('#gridWall .vtile__title').textContent };
 })()`);
-check("next set advances the wall", advanced.before !== advanced.after && advanced.t0 !== advanced.t1, JSON.stringify(advanced));
+check("set paging advances the grid", advanced.before !== advanced.after && advanced.t0 !== advanced.t1, JSON.stringify(advanced));
+
+const chipFilter = await evaluate(`(async () => {
+  document.querySelector('#gridChips .chip[data-group="rcm"]').click();
+  await new Promise((r) => setTimeout(r, 700));
+  const shown = [...document.querySelectorAll('#gridWall .vtile')].filter((t) => !t.hidden);
+  const tags = shown.map((t) => t.querySelector('.vtile__tags i:last-child').textContent);
+  const titles = shown.map((t) => t.querySelector('.vtile__title').textContent);
+  const dup = titles.length !== new Set(titles).size;
+  document.querySelector('#gridChips .chip[data-group="init"]').click();
+  await new Promise((r) => setTimeout(r, 400));
+  return { shown: shown.length, tags, dup };
+})()`);
+check("family chip filters without duplicating", chipFilter.shown === 3 && chipFilter.tags.every((t) => /rCM/i.test(t)) && chipFilter.dup === false, JSON.stringify(chipFilter));
 
 await evaluate(`document.querySelector('.chip[data-filter="ours"]').click()`);
 await sleep(200);
@@ -170,7 +209,7 @@ const after = await evaluate("document.documentElement.dataset.theme");
 check("theme toggles", before !== after);
 
 const dialogOpen = await evaluate(`(async () => {
-  const v = document.querySelector('.tile__video');
+  const v = document.querySelector('#gridWall .vtile__video');
   v.click();
   await new Promise(r => setTimeout(r, 400));
   const open = document.querySelector('#lightbox').open === true;

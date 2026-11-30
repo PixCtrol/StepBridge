@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=2">
-<link rel="stylesheet" href="assets/css/cinema.css?v=2">
+<link rel="stylesheet" href="assets/css/gallery.css?v=3">
 <link rel="stylesheet" href="assets/css/results.css?v=2">
 <link rel="stylesheet" href="assets/css/flow.css?v=2">
 <link rel="stylesheet" href="assets/css/hero.css?v=2">
@@ -254,38 +254,78 @@
       </div>
     </div>
 
-    <!-- the comparison wall lives in the hero: this is a video paper -->
-    <span id="videos" class="anchor-target" aria-hidden="true"></span>
-    <div class="cinema cinema--hero reveal" id="cinema" tabindex="0"
-         aria-label="Comparison wall: six side-by-side clip pairs">
-      <div class="cinema__wall" id="cinemaWall"></div>
+  </section>
 
-      <div class="cinema__dock">
-        <div class="cinema__dock-row">
-          <span class="cinema__page" id="cinemaPage">set 01 / 03</span>
-          <div class="cinema__dots" id="cinemaDots" role="group" aria-label="Comparison sets"></div>
+  <!-- ============================== VIDEO GALLERY ============================ -->
+  <section id="videos" class="vgal" aria-label="Video comparisons" tabindex="0">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <div class="eyebrow"><span class="eyebrow__num">01</span> Comparisons</div>
+        <h2 class="section-title">Look at what two steps actually do.</h2>
+        <p class="section-lede">
+          Every clip holds prompt and seed fixed and changes one thing. Region one pairs a base
+          two-step student with its StepBridge version, nine at a time. Region two sets a
+          four-step reference beside our two-step result. Region three spreads five seeds of the
+          same prompt across eight methods.
+        </p>
+      </header>
 
-          <div class="cinema__tools">
-            <button class="cinema__btn" id="cinemaPlay" type="button" aria-label="Pause playback" title="Pause playback">
+      <!-- ---------- 01 : 3 x 3 carousel ---------- -->
+      <div class="vzone vzone--grid reveal">
+        <div class="vzone__bar">
+          <span class="vzone__num">01</span>
+          <h3 class="vzone__title">Two-step vs. + StepBridge</h3>
+          <span class="vzone__sub">same prompt, same seed</span>
+          <div class="chips" id="gridChips" role="group" aria-label="Choose a family"></div>
+        </div>
+
+        <div class="vgrid" id="gridWall"></div>
+
+        <div class="vdock">
+          <span class="vdock__page" id="gridPage">set 01 / 02</span>
+          <div class="vdots" id="gridDots" role="group" aria-label="Comparison sets"></div>
+          <div class="vtools">
+            <button class="vbtn" id="gridPlay" type="button" aria-label="Pause playback" title="Pause playback">
               <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
-              <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
+              <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
             </button>
-            <button class="cinema__btn" id="prevSet" type="button" aria-label="Previous set">
+            <button class="vbtn" id="gridPrev" type="button" aria-label="Previous set">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
             </button>
-            <button class="cinema__btn" id="nextSet" type="button" aria-label="Next set">
+            <button class="vbtn" id="gridNext" type="button" aria-label="Next set">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
             </button>
           </div>
         </div>
 
-        <div class="cinema__status">
-          <span id="cinemaHint">Same prompt, same seed &middot; left: base two-step &middot; right: + StepBridge &middot; click any pair to enlarge</span>
-          <i class="cinema__timer"><u id="cinemaProgress"></u></i>
+        <div class="vstatus">
+          <span id="gridHint">left: base two-step &middot; right: + StepBridge &middot; click a tile to enlarge</span>
+          <i class="vtimer"><u id="gridProgress"></u></i>
         </div>
       </div>
-    </div>
 
+      <!-- ---------- 02 : photo wall ---------- -->
+      <div class="vzone vzone--wall reveal">
+        <div class="vzone__bar">
+          <span class="vzone__num">02</span>
+          <h3 class="vzone__title">Four-step reference vs. our two-step</h3>
+          <span class="vzone__sub">left: the four-step model of the same family &middot; right: StepBridge at 2 NFE</span>
+        </div>
+        <div id="wallGroups"></div>
+        <p class="vdeck__hint">hover to lift &middot; click to play in place &middot; double-click for full size</p>
+      </div>
+
+      <!-- ---------- 03 : fanned deck ---------- -->
+      <div class="vzone vzone--deck reveal">
+        <div class="vzone__bar">
+          <span class="vzone__num">03</span>
+          <h3 class="vzone__title">Across five seeds</h3>
+          <span class="vzone__sub">eight methods &times; five seeds, one prompt per card</span>
+        </div>
+        <div class="vdeck" id="deckHand"></div>
+        <p class="vdeck__hint">hover to draw a card &middot; click to open it full size</p>
+      </div>
+    </div>
   </section>
 
   <!-- ============================== STATS ============================== -->
@@ -1624,117 +1664,11 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
 </button>
 
-<script type="application/json" id="videoData">
-[
-  {
-    "video": "assets/videos/1.3B.SMD.orange_cat_among_pink_flowers.vs.StepBridge.mp4",
-    "poster": "assets/posters/1.3B.SMD.orange_cat_among_pink_flowers.vs.StepBridge.jpg",
-    "title": "Orange cat among pink flowers",
-    "model": "1.3B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.SMD.steam_train_on_stone_arch_viaduct.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.SMD.steam_train_on_stone_arch_viaduct.vs.StepBridge.jpg",
-    "title": "Steam train on a stone-arch viaduct",
-    "model": "14B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.SMD.dragon_breathing_fire_over_city.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.SMD.dragon_breathing_fire_over_city.vs.StepBridge.jpg",
-    "title": "Dragon breathing fire over a city",
-    "model": "14B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.DMD.white_church_on_seaside_cliff.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.DMD.white_church_on_seaside_cliff.vs.StepBridge.jpg",
-    "title": "White church on a seaside cliff",
-    "model": "14B",
-    "method": "DMD"
-  },
-  {
-    "video": "assets/videos/1.3B.SMD.white_suv_on_forest_dirt_road.vs.StepBridge.mp4",
-    "poster": "assets/posters/1.3B.SMD.white_suv_on_forest_dirt_road.vs.StepBridge.jpg",
-    "title": "White SUV on a forest dirt road",
-    "model": "1.3B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.DMD.steam_train_on_green_valley_viaduct.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.DMD.steam_train_on_green_valley_viaduct.vs.StepBridge.jpg",
-    "title": "Steam train on a green-valley viaduct",
-    "model": "14B",
-    "method": "DMD"
-  },
-  {
-    "video": "assets/videos/1.3B.DMD.orange_cat_walking_in_flower_garden.vs.StepBridge.mp4",
-    "poster": "assets/posters/1.3B.DMD.orange_cat_walking_in_flower_garden.vs.StepBridge.jpg",
-    "title": "Orange cat walking in a flower garden",
-    "model": "1.3B",
-    "method": "DMD"
-  },
-  {
-    "video": "assets/videos/14B.SMD.aerial_coastal_cliffs_and_turquoise_bay.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.SMD.aerial_coastal_cliffs_and_turquoise_bay.vs.StepBridge.jpg",
-    "title": "Aerial coastal cliffs and turquoise bay",
-    "model": "14B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/1.3B.SMD.old_man_with_beret_in_street_crowd.vs.StepBridge.mp4",
-    "poster": "assets/posters/1.3B.SMD.old_man_with_beret_in_street_crowd.vs.StepBridge.jpg",
-    "title": "Old man with a beret in a street crowd",
-    "model": "1.3B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.DMD.fire_dragon_over_skyscrapers.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.DMD.fire_dragon_over_skyscrapers.vs.StepBridge.jpg",
-    "title": "Fire dragon over skyscrapers",
-    "model": "14B",
-    "method": "DMD"
-  },
-  {
-    "video": "assets/videos/1.3B.DMD.train_crossing_stone_viaduct.vs.StepBridge.mp4",
-    "poster": "assets/posters/1.3B.DMD.train_crossing_stone_viaduct.vs.StepBridge.jpg",
-    "title": "Train crossing a stone viaduct",
-    "model": "1.3B",
-    "method": "DMD"
-  },
-  {
-    "video": "assets/videos/14B.SMD.octopus_and_lobster_on_seabed.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.SMD.octopus_and_lobster_on_seabed.vs.StepBridge.jpg",
-    "title": "Octopus and lobster on the seabed",
-    "model": "14B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.SMD.orange_cat_in_flower_garden.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.SMD.orange_cat_in_flower_garden.vs.StepBridge.jpg",
-    "title": "Orange cat in a flower garden",
-    "model": "14B",
-    "method": "SMD"
-  },
-  {
-    "video": "assets/videos/14B.DMD.otter_surfing_in_life_jacket.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.DMD.otter_surfing_in_life_jacket.vs.StepBridge.jpg",
-    "title": "Otter surfing in a life jacket",
-    "model": "14B",
-    "method": "DMD"
-  },
-  {
-    "video": "assets/videos/14B.SMD.white_suv_on_mountain_forest_road.vs.StepBridge.mp4",
-    "poster": "assets/posters/14B.SMD.white_suv_on_mountain_forest_road.vs.StepBridge.jpg",
-    "title": "White SUV on a mountain forest road",
-    "model": "14B",
-    "method": "SMD"
-  }
-]
+<script type="application/json" id="videoManifest">
+{"two":[{"v":"2step/13b-dmd__combined-000008-mp4.mp4","p":"2step__13b-dmd__combined-000008-mp4.webp","t":"1.3B DMD init · clip 01","m":"1.3B","k":"DMD","i":1},{"v":"2step/13b-dmd__combined-000010-mp4.mp4","p":"2step__13b-dmd__combined-000010-mp4.webp","t":"1.3B DMD init · clip 02","m":"1.3B","k":"DMD","i":1},{"v":"2step/13b-dmd__combined-000011-mp4.mp4","p":"2step__13b-dmd__combined-000011-mp4.webp","t":"1.3B DMD init · clip 03","m":"1.3B","k":"DMD","i":1},{"v":"2step/13b-smd__combined-000001-mp4.mp4","p":"2step__13b-smd__combined-000001-mp4.webp","t":"1.3B SMD init · clip 01","m":"1.3B","k":"SMD","i":1},{"v":"2step/13b-smd__combined-000006-mp4.mp4","p":"2step__13b-smd__combined-000006-mp4.webp","t":"1.3B SMD init · clip 02","m":"1.3B","k":"SMD","i":1},{"v":"2step/13b-smd__combined-000008-mp4.mp4","p":"2step__13b-smd__combined-000008-mp4.webp","t":"1.3B SMD init · clip 03","m":"1.3B","k":"SMD","i":1},{"v":"2step/14b-dmd__000002-mp4.mp4","p":"2step__14b-dmd__000002-mp4.webp","t":"14B DMD init · clip 01","m":"14B","k":"DMD","i":1},{"v":"2step/14b-dmd__000005-mp4.mp4","p":"2step__14b-dmd__000005-mp4.webp","t":"14B DMD init · clip 02","m":"14B","k":"DMD","i":1},{"v":"2step/14b-dmd__000010-mp4.mp4","p":"2step__14b-dmd__000010-mp4.webp","t":"14B DMD init · clip 03","m":"14B","k":"DMD","i":1},{"v":"2step/14b-dmd__000011-mp4.mp4","p":"2step__14b-dmd__000011-mp4.webp","t":"14B DMD init · clip 04","m":"14B","k":"DMD","i":1},{"v":"2step/14b-smd__000000-mp4.mp4","p":"2step__14b-smd__000000-mp4.webp","t":"14B SMD init · clip 01","m":"14B","k":"SMD","i":1},{"v":"2step/14b-smd__000001-mp4.mp4","p":"2step__14b-smd__000001-mp4.webp","t":"14B SMD init · clip 02","m":"14B","k":"SMD","i":1},{"v":"2step/14b-smd__000004-mp4.mp4","p":"2step__14b-smd__000004-mp4.webp","t":"14B SMD init · clip 03","m":"14B","k":"SMD","i":1},{"v":"2step/14b-smd__000008-mp4.mp4","p":"2step__14b-smd__000008-mp4.webp","t":"14B SMD init · clip 04","m":"14B","k":"SMD","i":1},{"v":"2step/14b-smd__000010-mp4.mp4","p":"2step__14b-smd__000010-mp4.webp","t":"14B SMD init · clip 05","m":"14B","k":"SMD","i":1},{"v":"2step/14b-smd__000011-mp4.mp4","p":"2step__14b-smd__000011-mp4.webp","t":"14B SMD init · clip 06","m":"14B","k":"SMD","i":1},{"v":"2step/13b-adv__cinematic-shot-of-van-gogh-s-selfie-van.mp4","p":"2step__13b-adv__cinematic-shot-of-van-gogh-s-selfie-van.webp","t":"Cinematic shot of Van Gogh's selfie Van Gogh style","m":"1.3B","k":"ADV","i":0},{"v":"2step/13b-adv__a-future-where-humans-have-achieved.mp4","p":"2step__13b-adv__a-future-where-humans-have-achieved.webp","t":"A future where humans have achieved teleportation technology","m":"1.3B","k":"ADV","i":0},{"v":"2step/13b-adv__an-elephant-taking-a-peaceful-walk-mp4.mp4","p":"2step__13b-adv__an-elephant-taking-a-peaceful-walk-mp4.webp","t":"An elephant taking a peaceful walk","m":"1.3B","k":"ADV","i":0},{"v":"2step/13b-dmd__aerial-panoramic-video-from-a-drone-of-a.mp4","p":"2step__13b-dmd__aerial-panoramic-video-from-a-drone-of-a.webp","t":"Aerial panoramic video from a drone of a fantasy land","m":"1.3B","k":"DMD","i":0},{"v":"2step/13b-dmd__sunset-time-lapse-at-the-beach-with.mp4","p":"2step__13b-dmd__sunset-time-lapse-at-the-beach-with.webp","t":"Sunset time lapse at the beach with moving clouds and colors in the sk","m":"1.3B","k":"DMD","i":0},{"v":"2step/13b-dmd__a-cat-running-happily-mp4.mp4","p":"2step__13b-dmd__a-cat-running-happily-mp4.webp","t":"A cat running happily","m":"1.3B","k":"DMD","i":0},{"v":"2step/13b-dmd2__a-giraffe-bending-down-to-drink-water.mp4","p":"2step__13b-dmd2__a-giraffe-bending-down-to-drink-water.webp","t":"A giraffe bending down to drink water from a river","m":"1.3B","k":"DMD2","i":0},{"v":"2step/13b-dmd2__a-cat-playing-in-park-mp4.mp4","p":"2step__13b-dmd2__a-cat-playing-in-park-mp4.webp","t":"A cat playing in park","m":"1.3B","k":"DMD2","i":0},{"v":"2step/13b-dmd2__a-horse-bending-down-to-drink-water-from.mp4","p":"2step__13b-dmd2__a-horse-bending-down-to-drink-water-from.webp","t":"A horse bending down to drink water from a river","m":"1.3B","k":"DMD2","i":0},{"v":"2step/13b-smd__sunset-time-lapse-at-the-beach-with.mp4","p":"2step__13b-smd__sunset-time-lapse-at-the-beach-with.webp","t":"Sunset time lapse at the beach with moving clouds and colors in the sk","m":"1.3B","k":"SMD","i":0},{"v":"2step/13b-smd__yellow-flowers-swing-in-the-wind-mp4.mp4","p":"2step__13b-smd__yellow-flowers-swing-in-the-wind-mp4.webp","t":"Yellow flowers swing in the wind","m":"1.3B","k":"SMD","i":0},{"v":"2step/13b-smd__campfire-at-night-in-a-snowy-forest-with.mp4","p":"2step__13b-smd__campfire-at-night-in-a-snowy-forest-with.webp","t":"Campfire at night in a snowy forest with starry sky in the background","m":"1.3B","k":"SMD","i":0},{"v":"2step/13b-rcm__a-motorcycle-turning-a-corner-mp4.mp4","p":"2step__13b-rcm__a-motorcycle-turning-a-corner-mp4.webp","t":"A motorcycle turning a corner","m":"1.3B","k":"rCM","i":0},{"v":"2step/13b-rcm__origami-dancers-in-white-paper-3d-render.mp4","p":"2step__13b-rcm__origami-dancers-in-white-paper-3d-render.webp","t":"Origami dancers in white paper 3D render on white background studio sh","m":"1.3B","k":"rCM","i":0},{"v":"2step/13b-rcm__a-bird-flying-over-a-snowy-forest-mp4.mp4","p":"2step__13b-rcm__a-bird-flying-over-a-snowy-forest-mp4.webp","t":"A bird flying over a snowy forest","m":"1.3B","k":"rCM","i":0},{"v":"2step/14b-dmd__busy-freeway-at-night-mp4.mp4","p":"2step__14b-dmd__busy-freeway-at-night-mp4.webp","t":"Busy freeway at night","m":"14B","k":"DMD","i":0},{"v":"2step/14b-dmd__a-teddy-bear-is-playing-drum-kit-in-nyc.mp4","p":"2step__14b-dmd__a-teddy-bear-is-playing-drum-kit-in-nyc.webp","t":"A teddy bear is playing drum kit in NYC Times Square","m":"14B","k":"DMD","i":0},{"v":"2step/14b-dmd__a-lightning-striking-atop-of-eiffel-tower.mp4","p":"2step__14b-dmd__a-lightning-striking-atop-of-eiffel-tower.webp","t":"A lightning striking atop of eiffel tower dark clouds in the sky","m":"14B","k":"DMD","i":0},{"v":"2step/14b-smd__a-storm-trooper-vacuuming-the-beach-mp4.mp4","p":"2step__14b-smd__a-storm-trooper-vacuuming-the-beach-mp4.webp","t":"A storm trooper vacuuming the beach","m":"14B","k":"SMD","i":0},{"v":"2step/14b-smd__snow-rocky-mountains-peaks-canyon-snow.mp4","p":"2step__14b-smd__snow-rocky-mountains-peaks-canyon-snow.webp","t":"Snow rocky mountains peaks canyon snow blanketed rocky mountains surro","m":"14B","k":"SMD","i":0},{"v":"2step/14b-smd__pacific-coast-carmel-by-the-sea-ocean-and.mp4","p":"2step__14b-smd__pacific-coast-carmel-by-the-sea-ocean-and.webp","t":"Pacific coast carmel by the sea ocean and waves","m":"14B","k":"SMD","i":0}],"four":[{"v":"4step/13b-adv__a-bear-hunting-for-prey-mp4.mp4","p":"4step__13b-adv__a-bear-hunting-for-prey-mp4.webp","t":"A bear hunting for prey","m":"1.3B","k":"ADV","i":0},{"v":"4step/13b-adv__a-sheep-bending-down-to-drink-water-from.mp4","p":"4step__13b-adv__a-sheep-bending-down-to-drink-water-from.webp","t":"A sheep bending down to drink water from a river","m":"1.3B","k":"ADV","i":0},{"v":"4step/13b-adv__a-giraffe-taking-a-peaceful-walk-mp4.mp4","p":"4step__13b-adv__a-giraffe-taking-a-peaceful-walk-mp4.webp","t":"A giraffe taking a peaceful walk","m":"1.3B","k":"ADV","i":0},{"v":"4step/13b-dmd__a-sheep-bending-down-to-drink-water-from.mp4","p":"4step__13b-dmd__a-sheep-bending-down-to-drink-water-from.webp","t":"A sheep bending down to drink water from a river","m":"1.3B","k":"DMD","i":0},{"v":"4step/13b-dmd__an-airplane-soaring-through-a-clear-blue.mp4","p":"4step__13b-dmd__an-airplane-soaring-through-a-clear-blue.webp","t":"An airplane soaring through a clear blue sky","m":"1.3B","k":"DMD","i":0},{"v":"4step/13b-dmd__a-horse-taking-a-peaceful-walk-mp4.mp4","p":"4step__13b-dmd__a-horse-taking-a-peaceful-walk-mp4.webp","t":"A horse taking a peaceful walk","m":"1.3B","k":"DMD","i":0},{"v":"4step/13b-dmd2__a-boat-slowing-down-to-stop-mp4.mp4","p":"4step__13b-dmd2__a-boat-slowing-down-to-stop-mp4.webp","t":"A boat slowing down to stop","m":"1.3B","k":"DMD2","i":0},{"v":"4step/13b-dmd2__a-bear-sniffing-the-air-for-scents-of.mp4","p":"4step__13b-dmd2__a-bear-sniffing-the-air-for-scents-of.webp","t":"A bear sniffing the air for scents of food","m":"1.3B","k":"DMD2","i":0},{"v":"4step/13b-dmd2__a-boat-sailing-smoothly-on-a-calm-lake-mp4.mp4","p":"4step__13b-dmd2__a-boat-sailing-smoothly-on-a-calm-lake-mp4.webp","t":"A boat sailing smoothly on a calm lake","m":"1.3B","k":"DMD2","i":0},{"v":"4step/13b-smd__a-person-drinking-coffee-in-a-cafe-mp4.mp4","p":"4step__13b-smd__a-person-drinking-coffee-in-a-cafe-mp4.webp","t":"A person drinking coffee in a cafe","m":"1.3B","k":"SMD","i":0},{"v":"4step/13b-smd__a-person-giving-a-presentation-to-a-room.mp4","p":"4step__13b-smd__a-person-giving-a-presentation-to-a-room.webp","t":"A person giving a presentation to a room full of colleagues","m":"1.3B","k":"SMD","i":0},{"v":"4step/13b-smd__an-airplane-landing-smoothly-on-a-runway.mp4","p":"4step__13b-smd__an-airplane-landing-smoothly-on-a-runway.webp","t":"An airplane landing smoothly on a runway","m":"1.3B","k":"SMD","i":0},{"v":"4step/13b-rcm__a-person-drinking-coffee-in-a-cafe-mp4.mp4","p":"4step__13b-rcm__a-person-drinking-coffee-in-a-cafe-mp4.webp","t":"A person drinking coffee in a cafe","m":"1.3B","k":"rCM","i":0},{"v":"4step/13b-rcm__an-elephant-taking-a-peaceful-walk-mp4.mp4","p":"4step__13b-rcm__an-elephant-taking-a-peaceful-walk-mp4.webp","t":"An elephant taking a peaceful walk","m":"1.3B","k":"rCM","i":0},{"v":"4step/13b-rcm__an-airplane-accelerating-to-gain-speed-mp4.mp4","p":"4step__13b-rcm__an-airplane-accelerating-to-gain-speed-mp4.webp","t":"An airplane accelerating to gain speed","m":"1.3B","k":"rCM","i":0},{"v":"4step/14b-dmd__a-cute-fluffy-panda-eating-chinese-food.mp4","p":"4step__14b-dmd__a-cute-fluffy-panda-eating-chinese-food.webp","t":"A cute fluffy panda eating Chinese food in a restaurant","m":"14B","k":"DMD","i":0},{"v":"4step/14b-dmd__a-person-eating-a-burger-mp4.mp4","p":"4step__14b-dmd__a-person-eating-a-burger-mp4.webp","t":"A person eating a burger","m":"14B","k":"DMD","i":0},{"v":"4step/14b-dmd__an-airplane-soaring-through-a-clear-blue.mp4","p":"4step__14b-dmd__an-airplane-soaring-through-a-clear-blue.webp","t":"An airplane soaring through a clear blue sky","m":"14B","k":"DMD","i":0},{"v":"4step/14b-smd__a-person-giving-a-presentation-to-a-room.mp4","p":"4step__14b-smd__a-person-giving-a-presentation-to-a-room.webp","t":"A person giving a presentation to a room full of colleagues","m":"14B","k":"SMD","i":0},{"v":"4step/14b-smd__a-train-accelerating-to-gain-speed-mp4.mp4","p":"4step__14b-smd__a-train-accelerating-to-gain-speed-mp4.webp","t":"A train accelerating to gain speed","m":"14B","k":"SMD","i":0},{"v":"4step/14b-smd__turtle-swimming-in-ocean-mp4.mp4","p":"4step__14b-smd__turtle-swimming-in-ocean-mp4.webp","t":"Turtle swimming in ocean","m":"14B","k":"SMD","i":0}],"seed":[{"v":"multiseed/balloon-burst.mp4","p":"ms__balloon-burst.webp","t":"Water balloon bursting"},{"v":"multiseed/campfire.mp4","p":"ms__campfire.webp","t":"Campfire in a snowy forest"},{"v":"multiseed/dog-run.mp4","p":"ms__dog-run.webp","t":"Golden retriever running"},{"v":"multiseed/fireworks.mp4","p":"ms__fireworks.webp","t":"Fireworks over the city"},{"v":"multiseed/ice-skate.mp4","p":"ms__ice-skate.webp","t":"Ice skating"},{"v":"multiseed/skateboard.mp4","p":"ms__skateboard.webp","t":"Skateboarding"},{"v":"multiseed/snowman.mp4","p":"ms__snowman.webp","t":"Building a snowman"}]}
 </script>
 <script src="assets/js/main.js?v=2"></script>
-<script src="assets/js/cinema.js?v=2"></script>
+<script src="assets/js/videos.js?v=3"></script>
 <script src="assets/js/steps3d.js?v=2"></script>
 <script src="assets/js/arch3d.js?v=2"></script>
 </body>

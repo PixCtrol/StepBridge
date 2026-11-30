@@ -1,0 +1,514 @@
+{
+ "twoStep": [
+  {
+   "file": "assets/videos/2step/13b-dmd__combined-000008-mp4.mp4",
+   "poster": "assets/posters/2step__13b-dmd__combined-000008-mp4.webp",
+   "title": "1.3B DMD init · clip 01",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd__combined-000010-mp4.mp4",
+   "poster": "assets/posters/2step__13b-dmd__combined-000010-mp4.webp",
+   "title": "1.3B DMD init · clip 02",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd__combined-000011-mp4.mp4",
+   "poster": "assets/posters/2step__13b-dmd__combined-000011-mp4.webp",
+   "title": "1.3B DMD init · clip 03",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/13b-smd__combined-000001-mp4.mp4",
+   "poster": "assets/posters/2step__13b-smd__combined-000001-mp4.webp",
+   "title": "1.3B SMD init · clip 01",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/13b-smd__combined-000006-mp4.mp4",
+   "poster": "assets/posters/2step__13b-smd__combined-000006-mp4.webp",
+   "title": "1.3B SMD init · clip 02",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/13b-smd__combined-000008-mp4.mp4",
+   "poster": "assets/posters/2step__13b-smd__combined-000008-mp4.webp",
+   "title": "1.3B SMD init · clip 03",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__000002-mp4.mp4",
+   "poster": "assets/posters/2step__14b-dmd__000002-mp4.webp",
+   "title": "14B DMD init · clip 01",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__000005-mp4.mp4",
+   "poster": "assets/posters/2step__14b-dmd__000005-mp4.webp",
+   "title": "14B DMD init · clip 02",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__000010-mp4.mp4",
+   "poster": "assets/posters/2step__14b-dmd__000010-mp4.webp",
+   "title": "14B DMD init · clip 03",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__000011-mp4.mp4",
+   "poster": "assets/posters/2step__14b-dmd__000011-mp4.webp",
+   "title": "14B DMD init · clip 04",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__000000-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__000000-mp4.webp",
+   "title": "14B SMD init · clip 01",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__000001-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__000001-mp4.webp",
+   "title": "14B SMD init · clip 02",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__000004-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__000004-mp4.webp",
+   "title": "14B SMD init · clip 03",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__000008-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__000008-mp4.webp",
+   "title": "14B SMD init · clip 04",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__000010-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__000010-mp4.webp",
+   "title": "14B SMD init · clip 05",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__000011-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__000011-mp4.webp",
+   "title": "14B SMD init · clip 06",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "init"
+  },
+  {
+   "file": "assets/videos/2step/13b-adv__cinematic-shot-of-van-gogh-s-selfie-van.mp4",
+   "poster": "assets/posters/2step__13b-adv__cinematic-shot-of-van-gogh-s-selfie-van.webp",
+   "title": "Cinematic shot of Van Gogh's selfie Van Gogh style",
+   "model": "1.3B",
+   "method": "ADV",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-adv__a-future-where-humans-have-achieved.mp4",
+   "poster": "assets/posters/2step__13b-adv__a-future-where-humans-have-achieved.webp",
+   "title": "A future where humans have achieved teleportation technology",
+   "model": "1.3B",
+   "method": "ADV",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-adv__an-elephant-taking-a-peaceful-walk-mp4.mp4",
+   "poster": "assets/posters/2step__13b-adv__an-elephant-taking-a-peaceful-walk-mp4.webp",
+   "title": "An elephant taking a peaceful walk",
+   "model": "1.3B",
+   "method": "ADV",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd__aerial-panoramic-video-from-a-drone-of-a.mp4",
+   "poster": "assets/posters/2step__13b-dmd__aerial-panoramic-video-from-a-drone-of-a.webp",
+   "title": "Aerial panoramic video from a drone of a fantasy land",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd__sunset-time-lapse-at-the-beach-with.mp4",
+   "poster": "assets/posters/2step__13b-dmd__sunset-time-lapse-at-the-beach-with.webp",
+   "title": "Sunset time lapse at the beach with moving clouds and colors in the sk",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd__a-cat-running-happily-mp4.mp4",
+   "poster": "assets/posters/2step__13b-dmd__a-cat-running-happily-mp4.webp",
+   "title": "A cat running happily",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd2__a-giraffe-bending-down-to-drink-water.mp4",
+   "poster": "assets/posters/2step__13b-dmd2__a-giraffe-bending-down-to-drink-water.webp",
+   "title": "A giraffe bending down to drink water from a river",
+   "model": "1.3B",
+   "method": "DMD2",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd2__a-cat-playing-in-park-mp4.mp4",
+   "poster": "assets/posters/2step__13b-dmd2__a-cat-playing-in-park-mp4.webp",
+   "title": "A cat playing in park",
+   "model": "1.3B",
+   "method": "DMD2",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-dmd2__a-horse-bending-down-to-drink-water-from.mp4",
+   "poster": "assets/posters/2step__13b-dmd2__a-horse-bending-down-to-drink-water-from.webp",
+   "title": "A horse bending down to drink water from a river",
+   "model": "1.3B",
+   "method": "DMD2",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-smd__sunset-time-lapse-at-the-beach-with.mp4",
+   "poster": "assets/posters/2step__13b-smd__sunset-time-lapse-at-the-beach-with.webp",
+   "title": "Sunset time lapse at the beach with moving clouds and colors in the sk",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-smd__yellow-flowers-swing-in-the-wind-mp4.mp4",
+   "poster": "assets/posters/2step__13b-smd__yellow-flowers-swing-in-the-wind-mp4.webp",
+   "title": "Yellow flowers swing in the wind",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-smd__campfire-at-night-in-a-snowy-forest-with.mp4",
+   "poster": "assets/posters/2step__13b-smd__campfire-at-night-in-a-snowy-forest-with.webp",
+   "title": "Campfire at night in a snowy forest with starry sky in the background",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-rcm__a-motorcycle-turning-a-corner-mp4.mp4",
+   "poster": "assets/posters/2step__13b-rcm__a-motorcycle-turning-a-corner-mp4.webp",
+   "title": "A motorcycle turning a corner",
+   "model": "1.3B",
+   "method": "rCM",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-rcm__origami-dancers-in-white-paper-3d-render.mp4",
+   "poster": "assets/posters/2step__13b-rcm__origami-dancers-in-white-paper-3d-render.webp",
+   "title": "Origami dancers in white paper 3D render on white background studio sh",
+   "model": "1.3B",
+   "method": "rCM",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/13b-rcm__a-bird-flying-over-a-snowy-forest-mp4.mp4",
+   "poster": "assets/posters/2step__13b-rcm__a-bird-flying-over-a-snowy-forest-mp4.webp",
+   "title": "A bird flying over a snowy forest",
+   "model": "1.3B",
+   "method": "rCM",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__busy-freeway-at-night-mp4.mp4",
+   "poster": "assets/posters/2step__14b-dmd__busy-freeway-at-night-mp4.webp",
+   "title": "Busy freeway at night",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__a-teddy-bear-is-playing-drum-kit-in-nyc.mp4",
+   "poster": "assets/posters/2step__14b-dmd__a-teddy-bear-is-playing-drum-kit-in-nyc.webp",
+   "title": "A teddy bear is playing drum kit in NYC Times Square",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/14b-dmd__a-lightning-striking-atop-of-eiffel-tower.mp4",
+   "poster": "assets/posters/2step__14b-dmd__a-lightning-striking-atop-of-eiffel-tower.webp",
+   "title": "A lightning striking atop of eiffel tower dark clouds in the sky",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__a-storm-trooper-vacuuming-the-beach-mp4.mp4",
+   "poster": "assets/posters/2step__14b-smd__a-storm-trooper-vacuuming-the-beach-mp4.webp",
+   "title": "A storm trooper vacuuming the beach",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__snow-rocky-mountains-peaks-canyon-snow.mp4",
+   "poster": "assets/posters/2step__14b-smd__snow-rocky-mountains-peaks-canyon-snow.webp",
+   "title": "Snow rocky mountains peaks canyon snow blanketed rocky mountains surro",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/2step/14b-smd__pacific-coast-carmel-by-the-sea-ocean-and.mp4",
+   "poster": "assets/posters/2step__14b-smd__pacific-coast-carmel-by-the-sea-ocean-and.webp",
+   "title": "Pacific coast carmel by the sea ocean and waves",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "method"
+  }
+ ],
+ "fourStep": [
+  {
+   "file": "assets/videos/4step/13b-adv__a-bear-hunting-for-prey-mp4.mp4",
+   "poster": "assets/posters/4step__13b-adv__a-bear-hunting-for-prey-mp4.webp",
+   "title": "A bear hunting for prey",
+   "model": "1.3B",
+   "method": "ADV",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-adv__a-sheep-bending-down-to-drink-water-from.mp4",
+   "poster": "assets/posters/4step__13b-adv__a-sheep-bending-down-to-drink-water-from.webp",
+   "title": "A sheep bending down to drink water from a river",
+   "model": "1.3B",
+   "method": "ADV",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-adv__a-giraffe-taking-a-peaceful-walk-mp4.mp4",
+   "poster": "assets/posters/4step__13b-adv__a-giraffe-taking-a-peaceful-walk-mp4.webp",
+   "title": "A giraffe taking a peaceful walk",
+   "model": "1.3B",
+   "method": "ADV",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-dmd__a-sheep-bending-down-to-drink-water-from.mp4",
+   "poster": "assets/posters/4step__13b-dmd__a-sheep-bending-down-to-drink-water-from.webp",
+   "title": "A sheep bending down to drink water from a river",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-dmd__an-airplane-soaring-through-a-clear-blue.mp4",
+   "poster": "assets/posters/4step__13b-dmd__an-airplane-soaring-through-a-clear-blue.webp",
+   "title": "An airplane soaring through a clear blue sky",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-dmd__a-horse-taking-a-peaceful-walk-mp4.mp4",
+   "poster": "assets/posters/4step__13b-dmd__a-horse-taking-a-peaceful-walk-mp4.webp",
+   "title": "A horse taking a peaceful walk",
+   "model": "1.3B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-dmd2__a-boat-slowing-down-to-stop-mp4.mp4",
+   "poster": "assets/posters/4step__13b-dmd2__a-boat-slowing-down-to-stop-mp4.webp",
+   "title": "A boat slowing down to stop",
+   "model": "1.3B",
+   "method": "DMD2",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-dmd2__a-bear-sniffing-the-air-for-scents-of.mp4",
+   "poster": "assets/posters/4step__13b-dmd2__a-bear-sniffing-the-air-for-scents-of.webp",
+   "title": "A bear sniffing the air for scents of food",
+   "model": "1.3B",
+   "method": "DMD2",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-dmd2__a-boat-sailing-smoothly-on-a-calm-lake-mp4.mp4",
+   "poster": "assets/posters/4step__13b-dmd2__a-boat-sailing-smoothly-on-a-calm-lake-mp4.webp",
+   "title": "A boat sailing smoothly on a calm lake",
+   "model": "1.3B",
+   "method": "DMD2",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-smd__a-person-drinking-coffee-in-a-cafe-mp4.mp4",
+   "poster": "assets/posters/4step__13b-smd__a-person-drinking-coffee-in-a-cafe-mp4.webp",
+   "title": "A person drinking coffee in a cafe",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-smd__a-person-giving-a-presentation-to-a-room.mp4",
+   "poster": "assets/posters/4step__13b-smd__a-person-giving-a-presentation-to-a-room.webp",
+   "title": "A person giving a presentation to a room full of colleagues",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-smd__an-airplane-landing-smoothly-on-a-runway.mp4",
+   "poster": "assets/posters/4step__13b-smd__an-airplane-landing-smoothly-on-a-runway.webp",
+   "title": "An airplane landing smoothly on a runway",
+   "model": "1.3B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-rcm__a-person-drinking-coffee-in-a-cafe-mp4.mp4",
+   "poster": "assets/posters/4step__13b-rcm__a-person-drinking-coffee-in-a-cafe-mp4.webp",
+   "title": "A person drinking coffee in a cafe",
+   "model": "1.3B",
+   "method": "rCM",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-rcm__an-elephant-taking-a-peaceful-walk-mp4.mp4",
+   "poster": "assets/posters/4step__13b-rcm__an-elephant-taking-a-peaceful-walk-mp4.webp",
+   "title": "An elephant taking a peaceful walk",
+   "model": "1.3B",
+   "method": "rCM",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/13b-rcm__an-airplane-accelerating-to-gain-speed-mp4.mp4",
+   "poster": "assets/posters/4step__13b-rcm__an-airplane-accelerating-to-gain-speed-mp4.webp",
+   "title": "An airplane accelerating to gain speed",
+   "model": "1.3B",
+   "method": "rCM",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/14b-dmd__a-cute-fluffy-panda-eating-chinese-food.mp4",
+   "poster": "assets/posters/4step__14b-dmd__a-cute-fluffy-panda-eating-chinese-food.webp",
+   "title": "A cute fluffy panda eating Chinese food in a restaurant",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/14b-dmd__a-person-eating-a-burger-mp4.mp4",
+   "poster": "assets/posters/4step__14b-dmd__a-person-eating-a-burger-mp4.webp",
+   "title": "A person eating a burger",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/14b-dmd__an-airplane-soaring-through-a-clear-blue.mp4",
+   "poster": "assets/posters/4step__14b-dmd__an-airplane-soaring-through-a-clear-blue.webp",
+   "title": "An airplane soaring through a clear blue sky",
+   "model": "14B",
+   "method": "DMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/14b-smd__a-person-giving-a-presentation-to-a-room.mp4",
+   "poster": "assets/posters/4step__14b-smd__a-person-giving-a-presentation-to-a-room.webp",
+   "title": "A person giving a presentation to a room full of colleagues",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/14b-smd__a-train-accelerating-to-gain-speed-mp4.mp4",
+   "poster": "assets/posters/4step__14b-smd__a-train-accelerating-to-gain-speed-mp4.webp",
+   "title": "A train accelerating to gain speed",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "method"
+  },
+  {
+   "file": "assets/videos/4step/14b-smd__turtle-swimming-in-ocean-mp4.mp4",
+   "poster": "assets/posters/4step__14b-smd__turtle-swimming-in-ocean-mp4.webp",
+   "title": "Turtle swimming in ocean",
+   "model": "14B",
+   "method": "SMD",
+   "kind": "method"
+  }
+ ],
+ "multiSeed": [
+  {
+   "file": "assets/videos/multiseed/balloon-burst.mp4",
+   "poster": "assets/posters/ms__balloon-burst.webp",
+   "title": "Water balloon bursting",
+   "key": "balloon_burst"
+  },
+  {
+   "file": "assets/videos/multiseed/campfire.mp4",
+   "poster": "assets/posters/ms__campfire.webp",
+   "title": "Campfire in a snowy forest",
+   "key": "campfire"
+  },
+  {
+   "file": "assets/videos/multiseed/dog-run.mp4",
+   "poster": "assets/posters/ms__dog-run.webp",
+   "title": "Golden retriever running",
+   "key": "dog_run"
+  },
+  {
+   "file": "assets/videos/multiseed/fireworks.mp4",
+   "poster": "assets/posters/ms__fireworks.webp",
+   "title": "Fireworks over the city",
+   "key": "fireworks"
+  },
+  {
+   "file": "assets/videos/multiseed/ice-skate.mp4",
+   "poster": "assets/posters/ms__ice-skate.webp",
+   "title": "Ice skating",
+   "key": "ice_skate"
+  },
+  {
+   "file": "assets/videos/multiseed/skateboard.mp4",
+   "poster": "assets/posters/ms__skateboard.webp",
+   "title": "Skateboarding",
+   "key": "skateboard"
+  },
+  {
+   "file": "assets/videos/multiseed/snowman.mp4",
+   "poster": "assets/posters/ms__snowman.webp",
+   "title": "Building a snowman",
+   "key": "snowman"
+  }
+ ]
+}
