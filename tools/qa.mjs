@@ -78,8 +78,10 @@ const manifest = await evaluate("JSON.parse(document.querySelector('#videoManife
 const mCounts = { two: manifest.two.length, four: manifest.four.length, seed: manifest.seed.length };
 check("gallery manifest loaded", mCounts.two === 37 && mCounts.four === 21 && mCounts.seed === 7, JSON.stringify(mCounts));
 check("grid renders nine tiles", (await evaluate("document.querySelectorAll('#gridWall .vtile').length")) === 9);
-check("grid has family chips", (await evaluate("document.querySelectorAll('#gridChips .chip').length")) === 7);
-check("wall renders every four-step clip", (await evaluate("document.querySelectorAll('#wallGroups .vcard').length")) === 21, "");
+check("grid has three backbone chips", (await evaluate("document.querySelectorAll('#gridChips .chip').length")) === 3, await evaluate("[...document.querySelectorAll('#gridChips .chip')].map(c=>c.textContent).join(',')"));
+check("wipe stage present", (await evaluate("!!document.querySelector('#wipeStage .wipe__layer--b video')")) === true);
+check("wipe strip lists every four-step clip", (await evaluate("document.querySelectorAll('#wipeStrip .wthumb').length")) === 21, "");
+check("duo is two columns", (await evaluate("getComputedStyle(document.querySelector('.vduo')).gridTemplateColumns.split(' ').length")) === 2);
 check("deck renders seven cards", (await evaluate("document.querySelectorAll('#deckHand .vdeck__card').length")) === 7);
 check("old cinema wall is gone", (await evaluate("document.querySelectorAll('.cinema, .tile').length")) === 0);
 
@@ -95,7 +97,13 @@ await evaluate(`(async () => {
   await new Promise(r => setTimeout(r, 500));
 })()`);
 await sleep(1200);
-check("figures loaded", await evaluate(`Array.from(document.images).filter(i => true).every(i => i.complete && i.naturalWidth > 0)`), await evaluate(`JSON.stringify(Array.from(document.images).filter(i => true && !(i.complete && i.naturalWidth > 0)).map(i => i.getAttribute('src')))`));
+// "no broken images", not "everything has finished downloading": an image that
+// is still in flight reports complete === false, which is not a failure. A
+// genuinely missing file reports complete === true with naturalWidth 0.
+const brokenImgs = await evaluate(`JSON.stringify([...document.images]
+  .filter((i) => i.complete && i.naturalWidth === 0)
+  .map((i) => i.getAttribute("src")))`);
+check("no broken images", JSON.parse(brokenImgs).length === 0, brokenImgs);
 check("fonts ready", await evaluate("document.fonts.status === 'loaded'"));
 
 check("hero emblem rendered", (await evaluate("document.querySelectorAll('.emblem__svg .emblem__steps').length")) === 1);
@@ -141,14 +149,21 @@ const deckHover = await evaluate(`(async () => {
 })()`);
 check("deck fans on hover", deckHover.front === true && deckHover.dimmed === deckHover.total - 1 && parseFloat(deckHover.after) > parseFloat(deckHover.before), JSON.stringify(deckHover));
 
-const wallPlay = await evaluate(`(async () => {
-  const card = document.querySelector("#wallGroups .vcard");
-  card.click();
-  await new Promise((r) => setTimeout(r, 700));
-  const v = card.querySelector(".vcard__video");
-  return { playing: card.classList.contains("is-playing"), src: v?.getAttribute("src") || "", count: document.querySelectorAll(".vcard.is-playing").length };
+const wipeDrag = await evaluate(`(async () => {
+  const stage = document.getElementById("wipeStage");
+  const layer = document.getElementById("wipeLayerB");
+  const before = layer.style.clipPath;
+  const r = stage.getBoundingClientRect();
+  stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + r.width * 0.2, pointerId: 1 }));
+  stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
+  stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
+  await new Promise((res) => setTimeout(res, 200));
+  const after = layer.style.clipPath;
+  const both = [document.querySelector(".wipe__layer--a video"), document.querySelector(".wipe__layer--b video")];
+  const sameSrc = both[0].getAttribute("src") && both[0].getAttribute("src") === both[1].getAttribute("src");
+  return { before, after, sameSrc, thumbs: document.querySelectorAll("#wipeStrip .wthumb").length };
 })()`);
-check("wall card plays in place, one at a time", wallPlay.playing === true && wallPlay.count === 1 && wallPlay.src.includes("assets/videos/4step/"), JSON.stringify(wallPlay));
+check("wipe drags and the two halves share one file", wipeDrag.before !== wipeDrag.after && wipeDrag.sameSrc === true && wipeDrag.thumbs === 21, JSON.stringify(wipeDrag));
 
 const labelRow = await evaluate(`(() => {
   const tile = document.querySelector('#gridWall .vtile');
@@ -177,17 +192,24 @@ const advanced = await evaluate(`(async () => {
 check("set paging advances the grid", advanced.before !== advanced.after && advanced.t0 !== advanced.t1, JSON.stringify(advanced));
 
 const chipFilter = await evaluate(`(async () => {
-  document.querySelector('#gridChips .chip[data-group="rcm"]').click();
-  await new Promise((r) => setTimeout(r, 700));
+  document.querySelector('#gridChips .chip[data-group="14B"]').click();
+  await new Promise((r) => setTimeout(r, 800));
   const shown = [...document.querySelectorAll('#gridWall .vtile')].filter((t) => !t.hidden);
-  const tags = shown.map((t) => t.querySelector('.vtile__tags i:last-child').textContent);
-  const titles = shown.map((t) => t.querySelector('.vtile__title').textContent);
-  const dup = titles.length !== new Set(titles).size;
-  document.querySelector('#gridChips .chip[data-group="init"]').click();
+  const tags = shown.map((t) => t.querySelector('.vtile__tags i:first-child').textContent);
+  const caps = shown.map((t) => t.querySelector('.vtile__title').textContent);
+  document.querySelector('#gridChips .chip[data-group="all"]').click();
   await new Promise((r) => setTimeout(r, 400));
-  return { shown: shown.length, tags, dup };
+  return { shown: shown.length, all14b: tags.every((t) => t.trim() === "14B"), caps };
 })()`);
-check("family chip filters without duplicating", chipFilter.shown === 3 && chipFilter.tags.every((t) => /rCM/i.test(t)) && chipFilter.dup === false, JSON.stringify(chipFilter));
+check("backbone chip keeps a full 3x3", chipFilter.shown === 9 && chipFilter.all14b === true, JSON.stringify({ n: chipFilter.shown, all14b: chipFilter.all14b }));
+
+const captions = await evaluate(`(() => {
+  document.querySelector('#gridChips .chip[data-group="all"]').click();
+  const caps = [...document.querySelectorAll('#gridWall .vtile__title')].map((n) => n.textContent.trim());
+  const generic = caps.filter((c) => /^\d+(\.\d+)?B\s+\w+\s+init/i.test(c) || !c);
+  return { caps: caps.slice(0, 4), generic: generic.length };
+})()`);
+check("every tile is captioned with its prompt, not a filename", captions.generic === 0, JSON.stringify(captions));
 
 await evaluate(`document.querySelector('.chip[data-filter="ours"]').click()`);
 await sleep(200);

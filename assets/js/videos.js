@@ -4,11 +4,12 @@
    01  `.vgrid`  a 3 x 3 carousel. Nine matched pairs on screen at once; the
        set advances on a timer, on the arrows, or on a dot. Only the visible
        set ever gets a `src`, so navigating the page costs one set of bytes.
-   02  `.vwall`  a still wall for the four-step comparison. Posters only until
-       a card is clicked, at which point that card plays in place — one at a
-       time, never more.
-   03  `.vdeck`  a fanned hand. Seven multi-seed grids overlap like held cards;
-       hovering lifts one and spreads its neighbours, clicking opens it large.
+   02  `.wipe`   a draggable wipe. The clip's left half is the four-step model
+       and its right half is ours at two steps; because both layers come from
+       one file they stay on the same frame, which is the only way the quality
+       difference is readable.
+   03  `.vdeck`  a fanned hand. The first prompt is the cover and sits on top;
+       the rest fan out behind it. Hovering draws one, clicking opens it large.
 
    Everything degrades to posters when `prefers-reduced-motion` is set.
    ========================================================================== */
@@ -74,7 +75,7 @@
 
     const state = {
       list: DATA.two,
-      group: "init",
+      group: "all",
       set: 0,
       playing: true,
       hover: false,
@@ -85,23 +86,22 @@
       tiles: [],
     };
 
+    // Backbone only. Six method filters asked the reader to hold a taxonomy in
+    // their head before they had looked at a single clip.
     const GROUPS = [
-      ["init", "Initialization", () => DATA.two.filter((x) => x.i)],
-      ["smd", "SMD", () => DATA.two.filter((x) => !x.i && x.k === "SMD")],
-      ["dmd", "DMD", () => DATA.two.filter((x) => !x.i && x.k === "DMD")],
-      ["dmd2", "DMD2", () => DATA.two.filter((x) => !x.i && x.k === "DMD2")],
-      ["adv", "ADV", () => DATA.two.filter((x) => !x.i && x.k === "ADV")],
-      ["rcm", "rCM", () => DATA.two.filter((x) => !x.i && x.k === "rCM")],
       ["all", "All", () => DATA.two],
+      ["1.3B", "1.3B", () => DATA.two.filter((x) => x.m === "1.3B")],
+      ["14B", "14B", () => DATA.two.filter((x) => x.m === "14B")],
     ];
 
     const setCount = () => Math.max(1, Math.ceil(state.list.length / SLOTS));
-    // No wrap-around: a family with three clips shows three tiles, not the same
-    // three repeated to fill nine. Padding the grid with duplicates would imply
-    // more samples than exist.
+    // Always nine. The last set wraps around rather than emptying out: a full
+    // 3 x 3 block reads as a wall, a half-empty one reads as a bug. Each tile
+    // still shows its own prompt title, so a repeat is visible as a repeat.
     const itemAt = (set, slot) => {
-      const i = set * SLOTS + slot;
-      return i < state.list.length ? state.list[i] : null;
+      const n = state.list.length;
+      if (!n) return null;
+      return state.list[(set * SLOTS + slot) % n];
     };
 
     /* ---- build the nine tiles once ---- */
@@ -356,96 +356,190 @@
   })();
 
   /* ====================================================================== */
-  /* 02 · photo wall                                                         */
+  /* 02 · wipe                                                              */
+  /*                                                                        */
+  /* The clip is a baked pair: the left 832x480 is the four-step model, the  */
+  /* right half is ours at two steps. Both halves come from one file, so they*/
+  /* share a timeline to the frame -- that is what a wipe can exploit and a  */
+  /* grid of small side-by-side pairs cannot.                                */
   /* ====================================================================== */
 
-  (function wall() {
-    const host = document.getElementById("wallGroups");
-    if (!host) return;
+  (function wipe() {
+    const stage = document.getElementById("wipeStage");
+    if (!stage) return;
 
-    let current = null; // the one playing card
+    const vidA = stage.querySelector(".wipe__layer--a video");
+    const vidB = stage.querySelector(".wipe__layer--b video");
+    const layerB = document.getElementById("wipeLayerB");
+    const handle = document.getElementById("wipeHandle");
+    const flipBtn = document.getElementById("wipeFlip");
+    const titleEl = document.getElementById("wipeTitle");
+    const chips = document.getElementById("wipeChips");
+    const strip = document.getElementById("wipeStrip");
 
-    function stopCurrent() {
-      if (!current) return;
-      const v = current.querySelector(".vcard__video");
-      if (v) {
-        v.pause();
-        v.removeAttribute("src");
-        v.load();
-      }
-      current.classList.remove("is-playing");
-      current = null;
+    const FAMILIES = [
+      ["all", "All"],
+      ["SMD", "SMD"],
+      ["DMD", "DMD"],
+      ["DMD2", "DMD2"],
+      ["ADV", "ADV"],
+      ["rCM", "rCM"],
+    ];
+
+    const state = { family: "all", list: DATA.four, index: 0, pos: 50, drag: false };
+
+    function listFor(family) {
+      return family === "all" ? DATA.four : DATA.four.filter((x) => x.k === family);
     }
 
-    function play(card, item) {
-      if (current === card) {
-        stopCurrent();
-        return;
-      }
-      stopCurrent();
-      let v = card.querySelector(".vcard__video");
-      if (!v) {
-        v = el("video", "vcard__video");
-        v.muted = true;
-        v.loop = true;
-        v.playsInline = true;
-        v.setAttribute("playsinline", "");
-        v.preload = "none";
-        card.appendChild(v);
-      }
-      v.src = VID + item.v;
-      card.classList.add("is-playing");
-      current = card;
-      v.play().catch(() => {});
+    function setPos(p) {
+      state.pos = Math.max(2, Math.min(98, p));
+      layerB.style.clipPath = "inset(0 0 0 " + state.pos + "%)";
+      handle.style.left = state.pos + "%";
+      stage.setAttribute("aria-valuenow", String(Math.round(state.pos)));
     }
 
-    const groups = new Map();
-    DATA.four.forEach((x) => {
-      const key = x.m + " \u00b7 " + x.k;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(x);
+    function playBoth() {
+      const v = VID + state.list[state.index].v;
+      if (vidA.src.indexOf(v) === -1) {
+        vidA.src = v;
+        vidB.src = v;
+        vidA.load();
+        vidB.load();
+      }
+      const go = () => {
+        vidA.play().catch(() => {});
+        vidB.play().catch(() => {});
+      };
+      go();
+      // the second element starts a moment later; nudge it onto the first one
+      vidA.addEventListener("loadeddata", go, { once: true });
+    }
+
+    /* keep the two halves on the same frame, or the comparison lies */
+    vidA.addEventListener("timeupdate", () => {
+      if (!vidB.currentSrc) return;
+      if (Math.abs(vidA.currentTime - vidB.currentTime) > 0.06) {
+        vidB.currentTime = vidA.currentTime;
+      }
     });
 
-    groups.forEach((items, key) => {
-      const g = el("div", "vwall__group");
-      const head = el("div", "vwall__ghead");
-      head.innerHTML =
-        '<span class="vwall__gname">' + key + "</span>" +
-        '<span class="vwall__gnote">4-step reference vs. our 2-step \u00b7 ' + items.length + " clips</span>";
-      g.appendChild(head);
+    function load(i, scroll) {
+      state.index = (i + state.list.length) % state.list.length;
+      const item = state.list[state.index];
+      playBoth();
+      titleEl.textContent = item.t;
+      Array.from(strip.children).forEach((c, k) =>
+        c.classList.toggle("is-active", k === state.index)
+      );
+      if (scroll) {
+        const active = strip.children[state.index];
+        if (active) {
+          strip.scrollTo({ left: active.offsetLeft - strip.clientWidth / 2 + active.offsetWidth / 2, behavior: "smooth" });
+        }
+      }
+    }
 
-      const row = el("div", "vwall__row");
-      items.forEach((item) => {
-        const card = el("figure", "vcard");
-        card.dataset.title = item.t;
-        card.innerHTML =
-          '<img class="vcard__poster" alt="" loading="lazy" decoding="async" src="' +
-          POS + item.p + '">' +
-          '<button class="vcard__play" type="button" aria-label="Play this comparison"><i>' +
-          ICON.play +
-          "</i></button>" +
-          '<figcaption class="vcard__cap">' + item.t + "</figcaption>";
-
-        const btn = card.querySelector(".vcard__play");
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          play(card, item);
-        });
-        card.addEventListener("click", () => play(card, item));
-        card.addEventListener("dblclick", () =>
-          openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR)
-        );
-
-        row.appendChild(card);
+    function buildStrip() {
+      strip.innerHTML = "";
+      state.list.forEach((item, i) => {
+        const b = el("button", "wthumb");
+        b.type = "button";
+        b.title = item.t;
+        // eager: these are ~66 px thumbnails that sit in a horizontally
+        // scrolling strip, where lazy loading would leave the tail blank until
+        // the user happened to scroll it into view
+        b.innerHTML = '<img src="' + POS + item.p + '" alt="" decoding="async">';
+        b.addEventListener("click", () => load(i));
+        strip.appendChild(b);
       });
+    }
 
-      g.appendChild(row);
-      host.appendChild(g);
+    function buildChips() {
+      FAMILIES.forEach(([key, label]) => {
+        const count = listFor(key).length;
+        if (!count) return;
+        const b = el("button", "chip");
+        b.type = "button";
+        b.dataset.family = key;
+        b.textContent = label;
+        b.title = count + " clips";
+        b.classList.toggle("is-active", key === state.family);
+        b.addEventListener("click", () => {
+          Array.from(chips.children).forEach((c) => c.classList.toggle("is-active", c === b));
+          state.family = key;
+          state.list = listFor(key);
+          buildStrip();
+          load(0);
+        });
+        chips.appendChild(b);
+      });
+    }
+
+    /* ---- drag to wipe ---- */
+    function posFromEvent(e) {
+      const r = stage.getBoundingClientRect();
+      return ((e.clientX - r.left) / r.width) * 100;
+    }
+
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".wipe__flip")) return;
+      state.drag = true;
+      stage.setPointerCapture(e.pointerId);
+      setPos(posFromEvent(e));
+      e.preventDefault();
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!state.drag) return;
+      setPos(posFromEvent(e));
+    });
+    const stop = (e) => {
+      state.drag = false;
+      try {
+        stage.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+    };
+    stage.addEventListener("pointerup", stop);
+    stage.addEventListener("pointercancel", stop);
+    stage.addEventListener("pointerleave", () => {
+      state.drag = false;
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") stopCurrent();
+    stage.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      setPos(state.pos + (e.key === "ArrowRight" ? 6 : -6));
     });
+
+    flipBtn && flipBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setPos(state.pos > 50 ? 4 : 96);
+    });
+
+    buildChips();
+    buildStrip();
+    setPos(50);
+    load(0);
+
+    /* only fetch while visible, and never autoplay off-screen */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              if (vidA.getAttribute("src")) {
+                vidA.play().catch(() => {});
+                vidB.play().catch(() => {});
+              }
+            } else {
+              vidA.pause();
+              vidB.pause();
+            }
+          });
+        },
+        { threshold: 0.1 }
+      ).observe(stage);
+    }
   })();
 
   /* ====================================================================== */
@@ -492,37 +586,37 @@
     function layout() {
       const n = cards.length;
       if (!n) return;
-      const c = (n - 1) / 2;
-      // spacing follows the card width so the fan keeps its shape at any size
-      const cw = cards[0].offsetWidth || 200;
-      // cards must OVERLAP: a held hand shows each title strip but hides the
-      // rest of the card behind it. 0.42 puts roughly 58 % of a card under the
-      // next one at rest, which still leaves every visual grid recognisable.
-      const gap = cw * 0.42;
-      const tilt = 6.4;
+
+      // The first card is the cover: fully visible, highest z, least rotation.
+      // Everything after it fans to the right and drops behind, so the stack
+      // reads as "this one first, then the rest of the hand".
+      const cw = cards[0].offsetWidth || 190;
+      const gap = cw * 0.16;
+      const tilt = 5.4;
+      const mid = (n - 1) / 2;
 
       cards.forEach((wrap, i) => {
-        const d = i - c;
-        let rot = d * tilt;
-        let tx = d * gap;
-        let ty = Math.abs(d) * 9;
-        let sc = 1;
-        let z = 20 - Math.round(Math.abs(d) * 2);
+        // centre the whole hand on the deck, then let index 0 sit leftmost and
+        // on top: the first prompt is the cover, the rest fan out behind it
+        let rot = i * tilt;
+        let tx = (i - mid) * gap;
+        let ty = i * 3.2;
+        let sc = 1 - i * 0.012;
+        let z = n - i;
 
         if (active >= 0) {
           if (i === active) {
             rot = 0;
-            ty = -Math.max(30, cw * 0.2);
-            sc = 1.34;
+            ty = -Math.max(26, cw * 0.16);
+            sc = 1.24;
             z = 60;
           } else {
-            // neighbours fan outward, so the drawn card clears its neighbours
+            // neighbours step aside so the drawn card is not covered
             const side = i < active ? -1 : 1;
-            const spread = 1 - Math.abs(i - active) * 0.18;
-            tx += side * gap * 0.5 * Math.max(0.45, spread);
-            ty += 7;
-            sc = 0.96;
-            z = 20 - Math.round(Math.abs(d) * 2);
+            tx += side * gap * 0.34;
+            ty += 5;
+            sc = 0.97;
+            z = n - i;
           }
         }
 
@@ -531,7 +625,7 @@
         wrap.style.setProperty("--ty", ty.toFixed(1) + "px");
         wrap.style.setProperty("--sc", sc.toFixed(3));
         wrap.style.setProperty("--z", String(z));
-        wrap.classList.toggle("is-front", i === active);
+        wrap.classList.toggle("is-front", active >= 0 ? i === active : i === 0);
         wrap.classList.toggle("is-dim", active >= 0 && i !== active);
       });
     }

@@ -3,7 +3,7 @@
   {
    "file": "assets/videos/2step/13b-dmd__combined-000008-mp4.mp4",
    "poster": "assets/posters/2step__13b-dmd__combined-000008-mp4.webp",
-   "title": "1.3B DMD init · clip 01",
+   "title": "An orange and white cat pads through a garden of red leaves",
    "model": "1.3B",
    "method": "DMD",
    "kind": "init"
@@ -11,7 +11,7 @@
   {
    "file": "assets/videos/2step/13b-dmd__combined-000010-mp4.mp4",
    "poster": "assets/posters/2step__13b-dmd__combined-000010-mp4.webp",
-   "title": "1.3B DMD init · clip 02",
+   "title": "A white steam train crosses a stone viaduct in green mountains",
    "model": "1.3B",
    "method": "DMD",
    "kind": "init"
@@ -19,7 +19,7 @@
   {
    "file": "assets/videos/2step/13b-dmd__combined-000011-mp4.mp4",
    "poster": "assets/posters/2step__13b-dmd__combined-000011-mp4.webp",
-   "title": "1.3B DMD init · clip 03",
+   "title": "A dragon breathes fire between glass skyscrapers",
    "model": "1.3B",
    "method": "DMD",
    "kind": "init"
@@ -27,7 +27,7 @@
   {
    "file": "assets/videos/2step/13b-smd__combined-000001-mp4.mp4",
    "poster": "assets/posters/2step__13b-smd__combined-000001-mp4.webp",
-   "title": "1.3B SMD init · clip 01",
+   "title": "A white SUV drives a dirt road through a pine forest",
    "model": "1.3B",
    "method": "SMD",
    "kind": "init"
@@ -35,7 +35,7 @@
   {
    "file": "assets/videos/2step/13b-smd__combined-000006-mp4.mp4",
    "poster": "assets/posters/2step__13b-smd__combined-000006-mp4.webp",
-   "title": "1.3B SMD init · clip 02",
+   "title": "An old man in a flat cap and glasses walks through a city crowd",
    "model": "1.3B",
    "method": "SMD",
    "kind": "init"
@@ -43,7 +43,7 @@
   {
    "file": "assets/videos/2step/13b-smd__combined-000008-mp4.mp4",
    "poster": "assets/posters/2step__13b-smd__combined-000008-mp4.webp",
-   "title": "1.3B SMD init · clip 03",
+   "title": "An orange cat steps through a bank of pink flowers",
    "model": "1.3B",
    "method": "SMD",
    "kind": "init"
@@ -51,7 +51,7 @@
   {
    "file": "assets/videos/2step/14b-dmd__000002-mp4.mp4",
    "poster": "assets/posters/2step__14b-dmd__000002-mp4.webp",
-   "title": "14B DMD init · clip 01",
+   "title": "A white church stands on a cliff above the turquoise sea",
    "model": "14B",
    "method": "DMD",
    "kind": "init"
@@ -59,7 +59,7 @@
   {
    "file": "assets/videos/2step/14b-dmd__000005-mp4.mp4",
    "poster": "assets/posters/2step__14b-dmd__000005-mp4.webp",
-   "title": "14B DMD init · clip 02",
+   "title": "An otter in a life jacket surfs a calm turquoise bay",
    "model": "14B",
    "method": "DMD",
    "kind": "init"
@@ -67,7 +67,7 @@
   {
    "file": "assets/videos/2step/14b-dmd__000010-mp4.mp4",
    "poster": "assets/posters/2step__14b-dmd__000010-mp4.webp",
-   "title": "14B DMD init · clip 03",
+   "title": "A red train runs along a curved stone viaduct in green hills",
    "model": "14B",
    "method": "DMD",
    "kind": "init"
@@ -75,7 +75,7 @@
   {
    "file": "assets/videos/2step/14b-dmd__000011-mp4.mp4",
    "poster": "assets/posters/2step__14b-dmd__000011-mp4.webp",
-   "title": "14B DMD init · clip 04",
+   "title": "A dragon sweeps over a city street trailing fire",
    "model": "14B",
    "method": "DMD",
    "kind": "init"
@@ -83,7 +83,7 @@
   {
    "file": "assets/videos/2step/14b-smd__000000-mp4.mp4",
    "poster": "assets/posters/2step__14b-smd__000000-mp4.webp",
-   "title": "14B SMD init · clip 01",
+   "title": "A rocky headland shelters a turquoise cove and a pale beach",
    "model": "14B",
    "method": "SMD",
    "kind": "init"
@@ -91,7 +91,7 @@
   {
    "file": "assets/videos/2step/14b-smd__000001-mp4.mp4",
    "poster": "assets/posters/2step__14b-smd__000001-mp4.webp",
-   "title": "14B SMD init · clip 02",
+   "title": "A white SUV climbs a forest road along a mountain ridge",
    "model": "14B",
    "method": "SMD",
    "kind": "init"
@@ -99,7 +99,7 @@
   {
    "file": "assets/videos/2step/14b-smd__000004-mp4.mp4",
    "poster": "assets/posters/2step__14b-smd__000004-mp4.webp",
-   "title": "14B SMD init · clip 03",
+   "title": "An orange octopus and a crab share a bright coral reef",
    "model": "14B",
    "method": "SMD",
    "kind": "init"
@@ -107,7 +107,7 @@
   {
    "file": "assets/videos/2step/14b-smd__000008-mp4.mp4",
    "poster": "assets/posters/2step__14b-smd__000008-mp4.webp",
-   "title": "14B SMD init · clip 04",
+   "title": "A white cat sits in a meadow of pink blossoms",
    "model": "14B",
    "method": "SMD",
    "kind": "init"
@@ -115,7 +115,7 @@
   {
    "file": "assets/videos/2step/14b-smd__000010-mp4.mp4",
    "poster": "assets/posters/2step__14b-smd__000010-mp4.webp",
-   "title": "14B SMD init · clip 05",
+   "title": "A steam train crosses a viaduct in a wide green valley",
    "model": "14B",
    "method": "SMD",
    "kind": "init"
@@ -123,7 +123,7 @@
   {
    "file": "assets/videos/2step/14b-smd__000011-mp4.mp4",
    "poster": "assets/posters/2step__14b-smd__000011-mp4.webp",
-   "title": "14B SMD init · clip 06",
+   "title": "A dragon flies over downtown rooftops breathing fire",
    "model": "14B",
    "method": "SMD",
    "kind": "init"
