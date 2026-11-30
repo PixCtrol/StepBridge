@@ -149,6 +149,8 @@
         open();
       });
       tile.video.addEventListener("click", open);
+      tile.video.addEventListener("playing", () => tile.frame.classList.add("is-live"));
+      tile.video.addEventListener("emptied", () => tile.frame.classList.remove("is-live"));
 
       wall.appendChild(fig);
       state.tiles.push(tile);
@@ -167,9 +169,17 @@
         tile.src = want;
         tile.video.src = want;
       }
-      tile.frame.classList.add("is-live");
-      if (state.playing && state.visible) tile.video.play().catch(() => {});
-      else tile.video.pause();
+      // The poster stays visible until the video has produced a frame. Marking
+      // the tile live up-front left a black rectangle whenever autoplay was
+      // slow or refused, which is exactly what a visitor sees first.
+      if (state.playing && state.visible) {
+        tile.video.play().catch(() => {
+          tile.frame.classList.remove("is-live");
+        });
+      } else {
+        tile.video.pause();
+        tile.frame.classList.remove("is-live");
+      }
     }
 
     function paintSet() {
