@@ -375,15 +375,68 @@ const stack = await evaluate(`(() => {
   const slivers = cards.filter((c) => c.style.pointerEvents === "auto").length;
   return { n: cards.length, front: front.length, slivers, firstTx: cards[1] ? cards[1].style.getPropertyValue("--tx") : "" };
 })()`);
-check("the induction band spans the whole exposed edge", await evaluate(`(() => {
+check("the nudge band starts inside the front card", await evaluate(`(() => {
+  const edge = document.querySelector(".vstack__edge");
+  const front = document.querySelector(".vstack__card.is-front");
+  if (!edge || !front) return false;
+  const er = edge.getBoundingClientRect();
+  const fr = front.getBoundingClientRect();
+  const inset = fr.right - er.left;
+  // a positive inset means the zone begins before the card's border, so the
+  // reader can nudge while still over the card
+  return inset > 20 && er.width > 60 && er.right >= fr.right;
+})()`));
+
+await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
+await sleep(600);
+check("the arrows sit above the card and are clickable", await evaluate(`(async () => {
+  const host = document.querySelector(".vstack");
+  host.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 450));
+  const prev = document.querySelector(".vstack__arrow--prev");
+  const next = document.querySelector(".vstack__arrow--next");
+  const nav = document.querySelector(".vstack__nav");
+  if (!prev || !next || !nav) return false;
+  const pr = prev.getBoundingClientRect();
+  const stack = document.elementsFromPoint(pr.x + pr.width / 2, pr.y + pr.height / 2);
+  const topmost = stack[0];
+  // the arrow (or its icon) must be the topmost thing at its own centre,
+  // otherwise the card below would swallow the click
+  const onTop = topmost === prev || prev.contains(topmost);
+  host.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
+  return onTop && Number(getComputedStyle(nav).zIndex) > Number(getComputedStyle(document.querySelector(".vstack__card.is-front")).zIndex);
+})()`));
+
+const arrows = JSON.parse(await evaluate(`(async () => {
+  const host = document.querySelector(".vstack");
+  host.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 500));
+  const nav = document.querySelector(".vstack__nav");
+  const shown = getComputedStyle(nav).visibility === "visible" && Number(getComputedStyle(nav).opacity) > 0.4;
+  const before = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
+  document.querySelector(".vstack__arrow--next").click();
+  await new Promise((r) => setTimeout(r, 1200));
+  const afterNext = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
+  document.querySelector(".vstack__arrow--prev").click();
+  await new Promise((r) => setTimeout(r, 1200));
+  const afterPrev = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
+  host.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
+  return JSON.stringify({ shown, before, afterNext, afterPrev,
+    advanced: afterNext !== before, returned: afterPrev === before });
+})()`));
+check("hover shows the arrows and they step both ways",
+  arrows.shown && arrows.advanced && arrows.returned, JSON.stringify(arrows));
+
+check("the induction band reaches past the rightmost card", await evaluate(`(() => {
   const e = document.querySelector(".vstack__edge");
   if (!e) return false;
   const er = e.getBoundingClientRect();
   const front = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
   const cards = [...document.querySelectorAll(".vstack__card")].map((c) => c.getBoundingClientRect());
   const maxRight = Math.max(...cards.map((r) => r.right));
-  // starts at the front card's border, ends at the rightmost card's border
-  return Math.abs(er.left - front.right) < 2 &&
+  // it starts *inside* the front card (so a nudge works without aiming at the
+  // border) and ends at the rightmost card
+  return er.left < front.right - 20 &&
          Math.abs(er.right - maxRight) < 2 &&
          er.height > front.height * 0.9 &&
          Number(getComputedStyle(e).zIndex) > 10;
@@ -408,31 +461,44 @@ for (let i = 0; i < 30 && !bandGeo; i += 1) {
 }
 if (!bandGeo) throw new Error("deck never rendered its induction band");
 
-// park the pointer away from the band so the gesture starts from rest
-await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x - 80, y: bandGeo.y });
-await sleep(200);
-const frontBefore = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+/* Self-contained: park the pointer far from the deck first, so no state from the
+   arrow checks can leak into the gesture (an earlier version had the pointer
+   left sitting inside the band, which changes where the baseline is set). */
+const frontNow = () => evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+await sleep(400);
+const frontBefore = await frontNow();
 
 // a plain dwell inside the band must change nothing
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x, y: bandGeo.y });
-await sleep(700);
-const afterDwell = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await sleep(800);
+const afterDwell = await frontNow();
 
 // one pixel is not a nudge
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x + 1, y: bandGeo.y });
-await sleep(300);
-const after1px = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await sleep(350);
+const after1px = await frontNow();
 
 // two pixels is
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x + 2, y: bandGeo.y });
-await sleep(520);
-const after2px = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await sleep(650);
+const after2px = await frontNow();
+
+// a further nudge fires again without leaving the band
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x + 4, y: bandGeo.y });
+await sleep(650);
+const after4px = await frontNow();
+
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+await sleep(300);
 
 check("a dwell alone does not reshuffle the deck", afterDwell === frontBefore, JSON.stringify({ frontBefore, afterDwell }));
 check("one pixel does not fire, two do",
   after1px === frontBefore && after2px !== frontBefore,
   JSON.stringify({ frontBefore, after1px, after2px }));
+check("the band re-arms without leaving it", after4px !== after2px,
+  JSON.stringify({ after2px, after4px }));
 
 
 

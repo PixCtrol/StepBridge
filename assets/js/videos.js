@@ -858,36 +858,14 @@
         '<span class="vstack__cap">' + item.t + "</span>";
       b.setAttribute("aria-label", item.t + " \u2014 8 methods by 5 seeds");
 
-      /* Bringing a card forward needs a deliberate gesture: hold over the
-         sliver, then move right. A plain dwell is not enough -- the deck
-         reshuffles under the pointer, the pointer ends up over the next sliver,
-         and the stack cycles forever without the user moving at all.
-
-         So: remember where the pointer entered, and only fire once it has moved
-         ~18 px to the right. The origin is re-armed after each switch. */
-      let enterX = null;
-      let armed = true;
-
-      b.addEventListener("pointerenter", (e) => {
-        enterX = e.clientX;
-        armed = true;
-      });
-      b.addEventListener("pointermove", (e) => {
-        if (!armed || enterX === null) return;
-        if (e.clientX - enterX < 18) return;
-        armed = false;
-        setFront(i);
-      });
-      b.addEventListener("pointerleave", () => {
-        enterX = null;
-        armed = true;
-      });
-
       b.addEventListener("pointerenter", () => {
         if (window.SBpreload) window.SBpreload(VID + item.v);
       });
       b.addEventListener("focus", () => setFront(i));
-      b.addEventListener("click", () => {
+      /* Named so the nudge band can trigger it: the band covers the front
+         card's right strip, and a click there must open the grid rather than
+         shuffle the deck. */
+      b._reveal = () => {
         setFront(i);
         openLightbox(
           VID + item.v,
@@ -900,7 +878,8 @@
           b,
           POS + (item.pc || item.p)
         );
-      });
+      };
+      b.addEventListener("click", () => b._reveal());
 
       host.appendChild(b);
       cards.push(b);
@@ -979,6 +958,13 @@
           best = i;
         }
       });
+      /* The band now begins inside the front card, where there is no sliver to
+         point at. A nudge that starts there means "next", which is what the
+         reader intends when they push right off the card they are looking at. */
+      if (best < 0) {
+        const fr = cards[front] ? cards[front].getBoundingClientRect() : null;
+        if (fr && clientX >= fr.left && clientX <= fr.right) return (front + 1) % n;
+      }
       return best;
     }
 
@@ -986,6 +972,56 @@
        travel. 2 px is the threshold the reader asked for -- anything larger
        feels like the deck is asleep. */
     const NUDGE = 2;
+    /* ---------------------------------------------------------------- */
+    /* arrows over the front card                                       */
+    /* ---------------------------------------------------------------- */
+
+    /* The wrapper is exactly the front card's box and takes no pointer events,
+       so the card below stays clickable; only the buttons are hit-testable. Its
+       z-index is above the band, which is what lets a click on the right arrow
+       reach the button instead of promoting a sliver. */
+    const nav = el("div", "vstack__nav");
+    nav.setAttribute("role", "group");
+    nav.setAttribute("aria-label", "Browse prompts");
+
+    const mkArrow = (dir, label) => {
+      const btn = el("button", "vstack__arrow vstack__arrow--" + dir);
+      btn.type = "button";
+      btn.setAttribute("aria-label", label);
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        (dir === "prev" ? '<path d="M15 5 8 12l7 7"/>' : '<path d="M9 5l7 7-7 7"/>') +
+        "</svg>";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const n = cards.length;
+        setFront(dir === "prev" ? (front - 1 + n) % n : (front + 1) % n);
+        // a deliberate action: hold the idle rotation for a moment
+        host.dispatchEvent(new CustomEvent("deck:pause"));
+        setTimeout(() => host.dispatchEvent(new CustomEvent("deck:resume")), 1600);
+      });
+      nav.appendChild(btn);
+      return btn;
+    };
+    mkArrow("prev", "Previous prompt");
+    mkArrow("next", "Next prompt");
+    host.appendChild(nav);
+
+    /* Reveal the arrows from a class rather than `:hover`.
+
+       `:hover` is unreliable for this: with CSS alone the arrows can stay at
+       `opacity: 0` while still being hit-testable, so they look missing yet
+       swallow clicks. Driving it from pointer events makes the visible state
+       and the interactive state the same thing. */
+    const showNav = () => host.classList.add("is-hover");
+    const hideNav = () => host.classList.remove("is-hover");
+    host.addEventListener("pointerenter", showNav);
+    host.addEventListener("pointermove", showNav);
+    host.addEventListener("pointerleave", hideNav);
+    host.addEventListener("focusin", showNav);
+    host.addEventListener("focusout", hideNav);
+
     /* Re-arm immediately after each switch. The earlier version latched until
        the pointer left the band, so a reader who kept drifting had to exit and
        re-enter to advance again. Now every 2 px of rightward travel is one
@@ -1030,12 +1066,18 @@
 
     edge.addEventListener("pointerleave", reset);
 
-    /* a click in the band opens the card under the pointer, so the band is a
-       control rather than a dead zone */
+    /* A click in the band is a control, not a dead zone -- but the band now
+       starts inside the front card, so a click over that strip belongs to the
+       card and must open the grid. Only clicks past the card's right border
+       promote a sliver. */
     edge.addEventListener("click", (e) => {
+      const fr = cards[front] ? cards[front].getBoundingClientRect() : null;
+      if (fr && e.clientX < fr.right && cards[front]._reveal) {
+        cards[front]._reveal();
+        return;
+      }
       const target = pendingIdx >= 0 ? pendingIdx : cardAtX(e.clientX);
-      if (target < 0) return;
-      if (target === front) return;
+      if (target < 0 || target === front) return;
       setFront(target);
     });
 
