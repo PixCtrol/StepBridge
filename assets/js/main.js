@@ -191,6 +191,7 @@
       v.load();
     });
     lbMedia.innerHTML = "";
+    lbMedia.innerHTML = "";
     lastFocus?.focus?.();
   }
 
@@ -206,21 +207,285 @@
     openDialog();
   }
 
-  function openVideo(src, title, sub, caption) {
+  /* ------------------------------------------------------------------ */
+  /* video player                                                        */
+  /*                                                                     */
+  /* The native `controls` chrome is a light grey bar that ignores every  */
+  /* colour on this page, and switching from a poster to a bare <video>   */
+  /* leaves a black hole while the first frame decodes. This builds a     */
+  /* small player instead: the poster is painted immediately, the video   */
+  /* fades in only once it can play, and the controls are ours.           */
+  /* ------------------------------------------------------------------ */
+
+  const fmtTime = (t) => {
+    if (!isFinite(t) || t < 0) t = 0;
+    const m = Math.floor(t / 60);
+    const s2 = Math.floor(t % 60);
+    return m + ":" + String(s2).padStart(2, "0");
+  };
+
+  function buildPlayer(src, poster, crop) {
+    const ICON = {
+      play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>',
+      pause:
+        '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/></svg>',
+      mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>',
+      sound:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>',
+      full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg>',
+    };
+
+    const wrap = document.createElement("div");
+    wrap.className = "vplay";
+    wrap.tabIndex = 0;
+    wrap.setAttribute("role", "region");
+    wrap.setAttribute("aria-label", "Video player");
+
+    const stage = document.createElement("div");
+    stage.className = "vplay__stage";
+
+    /* Poster first, so the click has an immediate answer. The crop wrapper is
+       what trims a clip's baked bands: the poster and the video are scaled and
+       offset by the same amounts, so the two always agree. */
+    let cropInner = stage;
+    if (crop) {
+      cropInner = document.createElement("div");
+      cropInner.className = "vplay__crop";
+      /* Enlarge by 1/visible-fraction and pull the visible origin to the corner.
+         The stage carries the *cropped* ratio, so the trimmed view fills the
+         panel with no black edges. */
+      const vw = crop.x1 - crop.x0;
+      const vh = crop.y1 - crop.y0;
+      cropInner.style.setProperty("--zx", String(1 / vw));
+      cropInner.style.setProperty("--zy", String(1 / vh));
+      cropInner.style.setProperty("--mx", String(crop.x0 / vw));
+      cropInner.style.setProperty("--my", String(crop.y0 / vh));
+      stage.appendChild(cropInner);
+    }
+
+    if (poster) {
+      const img = document.createElement("img");
+      img.className = "vplay__poster";
+      img.src = poster;
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      cropInner.appendChild(img);
+    }
+
+    const v = document.createElement("video");
+    v.className = "vplay__video";
+    v.src = src;
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.setAttribute("playsinline", "");
+    cropInner.appendChild(v);
+
+    /* The stage takes the clip's own aspect once it is known, so nothing is
+       letterboxed and nothing is cropped. Until then the poster's ratio is used,
+       which keeps the dialog from jumping when the video arrives. */
+    const setAspect = (w, h) => {
+      if (!w || !h) return;
+      // a cropped clip is wider-to-narrower than its source: report the ratio of
+      // what is actually visible, not of the file
+      const rw = crop ? w * (crop.x1 - crop.x0) : w;
+      const rh = crop ? h * (crop.y1 - crop.y0) : h;
+      stage.style.setProperty("--ar", rw + " / " + rh);
+      stage.style.setProperty("--arn", String(rw / rh));
+    };
+    v.addEventListener("loadedmetadata", () => setAspect(v.videoWidth, v.videoHeight), { once: true });
+    if (poster) {
+      const probe = new Image();
+      probe.onload = () => {
+        if (!v.videoWidth) setAspect(probe.naturalWidth, probe.naturalHeight);
+      };
+      probe.src = poster;
+    }
+
+    const busy = document.createElement("div");
+    busy.className = "vplay__busy";
+    busy.innerHTML = '<i class="vplay__ring"></i>';
+    stage.appendChild(busy);
+
+    const big = document.createElement("button");
+    big.className = "vplay__big";
+    big.type = "button";
+    big.setAttribute("aria-label", "Play");
+    big.innerHTML = ICON.play;
+    stage.appendChild(big);
+
+    /* ---- control bar ---- */
+    const bar = document.createElement("div");
+    bar.className = "vplay__bar";
+
+    const playBtn = document.createElement("button");
+    playBtn.className = "vplay__btn";
+    playBtn.type = "button";
+    playBtn.setAttribute("aria-label", "Play");
+    playBtn.innerHTML = ICON.play;
+
+    const time = document.createElement("span");
+    time.className = "vplay__time";
+    time.textContent = "0:00";
+
+    const track = document.createElement("div");
+    track.className = "vplay__track";
+    track.setAttribute("role", "slider");
+    track.tabIndex = 0;
+    track.setAttribute("aria-label", "Seek");
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", "0");
+    const buffered = document.createElement("i");
+    buffered.className = "vplay__buffered";
+    const played = document.createElement("i");
+    played.className = "vplay__played";
+    const knob = document.createElement("b");
+    knob.className = "vplay__knob";
+    track.append(buffered, played, knob);
+
+    const muteBtn = document.createElement("button");
+    muteBtn.className = "vplay__btn";
+    muteBtn.type = "button";
+    muteBtn.setAttribute("aria-label", "Unmute");
+    muteBtn.innerHTML = ICON.mute;
+
+    const fullBtn = document.createElement("button");
+    fullBtn.className = "vplay__btn";
+    fullBtn.type = "button";
+    fullBtn.setAttribute("aria-label", "Full screen");
+    fullBtn.innerHTML = ICON.full;
+
+    bar.append(playBtn, time, track, muteBtn, fullBtn);
+    wrap.append(stage, bar);
+
+    /* ---- behaviour ---- */
+    const setPlayIcon = () => {
+      const paused = v.paused;
+      playBtn.innerHTML = paused ? ICON.play : ICON.pause;
+      playBtn.setAttribute("aria-label", paused ? "Play" : "Pause");
+      big.classList.toggle("is-hidden", !paused);
+    };
+
+    const toggle = () => {
+      if (v.paused) v.play().catch(() => {});
+      else v.pause();
+    };
+
+    playBtn.addEventListener("click", toggle);
+    big.addEventListener("click", toggle);
+    v.addEventListener("click", toggle);
+    v.addEventListener("play", setPlayIcon);
+    v.addEventListener("pause", setPlayIcon);
+
+    v.addEventListener("waiting", () => wrap.classList.add("is-busy"));
+    v.addEventListener("canplay", () => wrap.classList.remove("is-busy"));
+    v.addEventListener("playing", () => {
+      wrap.classList.remove("is-busy");
+      // the cross-fade that hides the decode delay
+      wrap.classList.add("is-live");
+      setPlayIcon();
+    });
+
+    const paint = () => {
+      const d = v.duration || 0;
+      const p = d ? v.currentTime / d : 0;
+      played.style.transform = "scaleX(" + p + ")";
+      knob.style.left = p * 100 + "%";
+      time.textContent = fmtTime(v.currentTime) + " / " + fmtTime(d);
+      track.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+      try {
+        if (v.buffered.length) {
+          buffered.style.transform = "scaleX(" + v.buffered.end(v.buffered.length - 1) / d + ")";
+        }
+      } catch (e) {}
+    };
+    v.addEventListener("timeupdate", paint);
+    v.addEventListener("durationchange", paint);
+
+    let scrubbing = false;
+    const seekTo = (e) => {
+      const r = track.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      if (v.duration) v.currentTime = p * v.duration;
+      paint();
+    };
+    track.addEventListener("pointerdown", (e) => {
+      scrubbing = true;
+      track.setPointerCapture(e.pointerId);
+      seekTo(e);
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (scrubbing) seekTo(e);
+    });
+    const endScrub = (e) => {
+      scrubbing = false;
+      try {
+        track.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+    };
+    track.addEventListener("pointerup", endScrub);
+    track.addEventListener("pointercancel", endScrub);
+    track.addEventListener("keydown", (e) => {
+      if (!v.duration) return;
+      if (e.key === "ArrowRight") v.currentTime = Math.min(v.duration, v.currentTime + 2);
+      else if (e.key === "ArrowLeft") v.currentTime = Math.max(0, v.currentTime - 2);
+      else return;
+      e.preventDefault();
+      paint();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      v.muted = !v.muted;
+      muteBtn.innerHTML = v.muted ? ICON.mute : ICON.sound;
+      muteBtn.setAttribute("aria-label", v.muted ? "Unmute" : "Mute");
+    });
+
+    fullBtn.addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (v.requestFullscreen) v.requestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    });
+
+    wrap.addEventListener("keydown", (e) => {
+      if (e.target !== wrap) return;
+      if (e.key === " " || e.key === "k") {
+        e.preventDefault();
+        toggle();
+      }
+    });
+
+    /* controls fade out while the pointer rests; any movement brings them back */
+    let hideTimer = 0;
+    const poke = () => {
+      wrap.classList.add("is-awake");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (!v.paused) wrap.classList.remove("is-awake");
+      }, 2200);
+    };
+    wrap.addEventListener("pointermove", poke);
+    wrap.addEventListener("pointerleave", poke);
+    wrap.addEventListener("focusin", () => {
+      clearTimeout(hideTimer);
+      wrap.classList.add("is-awake");
+    });
+    poke();
+
+    v.play().catch(() => {});
+    paint();
+
+    return wrap;
+  }
+
+  function openVideo(src, title, sub, caption, poster, crop) {
     lbTitle.textContent = title || "Video";
     lbSub.textContent = sub || "";
-    lbCaption.textContent = caption || "Left: baseline two-step student. Right: the same student with StepBridge.";
+    lbCaption.textContent =
+      caption || "Left: baseline two-step student. Right: the same student with StepBridge.";
     lbMedia.innerHTML = "";
-    const v = document.createElement("video");
-    v.src = src;
-    v.controls = true;
-    v.autoplay = true;
-    v.loop = true;
-    v.muted = true;
-    v.playsInline = true;
-    v.setAttribute("playsinline", "");
-    lbMedia.appendChild(v);
-    v.play().catch(() => {});
+    lbMedia.appendChild(buildPlayer(src, poster, crop));
     openDialog();
   }
 
@@ -239,6 +504,7 @@
       v.removeAttribute("src");
       v.load();
     });
+    lbMedia.innerHTML = "";
     lbMedia.innerHTML = "";
   });
 

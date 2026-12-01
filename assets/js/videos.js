@@ -40,9 +40,16 @@
   const CAPTION_SEED =
     "Rows top to bottom: SMD, DMD, DMD2, rCM, AnyFlow, StepBridge-SMD, StepBridge-DMD, StepBridge-DMD2. Columns are five seeds.";
 
-  function openLightbox(src, title, sub, caption) {
+  /* The multi-seed clips carry baked `Seed 1..5` and method-name bands: 190 of
+     1638 px across and 52 of 1394 px down, measured on the frames themselves.
+     The cards show a pre-cropped poster, so the player is handed the *original*
+     poster plus this rect -- applying the crop to an already-cropped image would
+     trim twice and cut a row of the grid. */
+  const SEED_CROP = { x0: 190 / 1638, y0: 52 / 1394, x1: 1, y1: 1 };
+
+  function openLightbox(src, title, sub, caption, poster, crop) {
     if (typeof window.SBopenVideo === "function") {
-      window.SBopenVideo(src, title, sub, caption);
+      window.SBopenVideo(src, title, sub, caption, poster, crop);
     }
   }
 
@@ -81,7 +88,7 @@
         '<span class="vmtile__k"><i>' + item.m + "</i><i>" + item.k + "</i></span>" +
         "</span>";
       b.addEventListener("click", () =>
-        openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR)
+        openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p)
       );
       return b;
     }
@@ -305,7 +312,14 @@
       b.addEventListener("focus", () => setFront(i));
       b.addEventListener("click", () => {
         setFront(i);
-        openLightbox(VID + item.v, item.t, "8 methods \u00d7 5 seeds", CAPTION_SEED);
+        openLightbox(
+          VID + item.v,
+          item.t,
+          "8 methods \u00d7 5 seeds",
+          CAPTION_SEED,
+          POS + item.p,
+          SEED_CROP
+        );
       });
 
       host.appendChild(b);
@@ -387,7 +401,7 @@
         return;
       }
 
-      if (e.clientX - originX >= 14) {
+      if (e.clientX - originX >= 3) {
         fired = true;
         setFront(pendingIdx);
       }

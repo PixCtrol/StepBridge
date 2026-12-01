@@ -517,5 +517,11 @@
    "key": "snowman",
    "posterCrop": "assets/posters/ms-crop__snowman.webp"
   }
- ]
+ ],
+ "seedCrop": {
+  "x0": 0.115995,
+  "y0": 0.037303,
+  "x1": 1.0,
+  "y1": 1.0
+ }
 }

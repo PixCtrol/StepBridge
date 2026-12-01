@@ -243,18 +243,17 @@ await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: sliver.x, y: sli
 await sleep(700);
 const afterDwell = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
 
-// a rightward drag over the same sliver must bring it forward; Chrome emits one
-// pointermove per dispatch, so feed it a stream like a real hand would
-for (let dx = 4; dx <= 30; dx += 4) {
+// a nudge of a few pixels must be enough -- the deck is meant to feel eager
+for (let dx = 1; dx <= 5; dx += 1) {
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: sliver.x + dx, y: sliver.y });
-  await sleep(30);
+  await sleep(25);
 }
 await sleep(520);
 const afterNudge = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
 
 check("a dwell alone does not reshuffle the deck", afterDwell === frontBefore, JSON.stringify({ frontBefore, afterDwell }));
-check("a rightward nudge brings the sliver forward", afterNudge !== frontBefore, JSON.stringify({ frontBefore, afterNudge }));
+check("a 5 px nudge brings the sliver forward", afterNudge !== frontBefore, JSON.stringify({ frontBefore, afterNudge }));
 
 
 /* ---- layout + the wipe dialog ---- */
@@ -341,13 +340,59 @@ const after = await evaluate("document.documentElement.dataset.theme");
 check("theme toggles", before !== after);
 
 const dialogOpen = await evaluate(`(async () => {
-  document.querySelector('.vmtile').click();
-  await new Promise(r => setTimeout(r, 400));
-  const open = document.querySelector('#lightbox').open === true;
-  document.querySelector('#lbClose').click();
-  return open;
+  document.querySelector(".vmtile").click();
+  await new Promise((r) => setTimeout(r, 900));
+  const lb = document.querySelector("#lightbox");
+  const player = lb.querySelector(".vplay");
+  const v = lb.querySelector(".vplay__video");
+  return JSON.stringify({
+    open: lb.open === true,
+    player: !!player,
+    nativeControls: v ? v.controls : true,
+    hasBar: !!lb.querySelector(".vplay__bar"),
+    hasTrack: !!lb.querySelector(".vplay__track"),
+  });
 })()`);
-check("video lightbox opens", dialogOpen === true);
+const dlg = JSON.parse(dialogOpen);
+check("video player replaces the native chrome",
+  dlg.open && dlg.player && dlg.nativeControls === false && dlg.hasBar && dlg.hasTrack,
+  dialogOpen);
+
+// the poster must cross-fade into the video rather than a black hole
+const fade = await evaluate(`(async () => {
+  const w = document.querySelector(".vplay");
+  const before = w.classList.contains("is-live");
+  await new Promise((r) => setTimeout(r, 1200));
+  const after = w.classList.contains("is-live");
+  const poster = document.querySelector(".vplay__poster");
+  const op = poster ? getComputedStyle(poster).opacity : "1";
+  document.querySelector("#lbClose").click();
+  return JSON.stringify({ before, after, posterOpacity: op });
+})()`);
+const fadeState = JSON.parse(fade);
+check("the poster fades into the video", fadeState.after === true && fadeState.posterOpacity === "0", fade);
+
+// a cropped clip is trimmed exactly once, and reports the cropped ratio
+const cropTest = await evaluate(`(async () => {
+  document.querySelector(".vzone--stack").scrollIntoView({ block: "center" });
+  await new Promise((r) => setTimeout(r, 400));
+  document.querySelector(".vstack__card.is-front").click();
+  await new Promise((r) => setTimeout(r, 900));
+  const stage = document.querySelector(".vplay__stage").getBoundingClientRect();
+  const poster = document.querySelector(".vplay__poster");
+  const crop = document.querySelector(".vplay__crop");
+  document.querySelector("#lbClose").click();
+  return JSON.stringify({
+    cropped: !!crop,
+    ratio: +(stage.width / stage.height).toFixed(3),
+    posterSrc: poster ? poster.getAttribute("src") : "",
+  });
+})()`);
+const ct = JSON.parse(cropTest);
+check("the seed clip is cropped exactly once",
+  ct.cropped && Math.abs(ct.ratio - 1.078) < 0.02 && ct.posterSrc.includes("ms__") && !ct.posterSrc.includes("ms-crop"),
+  cropTest);
+
 
 const imgZoom = await evaluate(`(async () => {
   document.querySelector('.figure__media[data-zoom]').click();

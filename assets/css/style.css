@@ -2202,17 +2202,19 @@ table.data tr.group-start td {
   background: #070b14;
 }
 
-.lightbox__media img,
-.lightbox__media video {
+/* once a player is inside, the panel hands its padding to the player so the
+   stage can use the full width */
+.lightbox__media:has(.vplay) {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* the figure viewer keeps this; the video player has its own stage rules */
+.lightbox__media img {
   width: 100%;
   height: auto;
   border-radius: 8px;
   margin-inline: auto;
-}
-
-.lightbox__media video {
-  max-height: calc(72vh / var(--ui-zoom));
-  background: #000;
 }
 
 .lightbox__caption {
@@ -2221,6 +2223,309 @@ table.data tr.group-start td {
   line-height: 1.55;
   color: #95a2b8;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- video player ---------- */
+
+.vplay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #05080f;
+  outline: none;
+}
+
+.vplay__stage {
+  position: relative;
+  background: #05080f;
+  /* The stage takes the clip's own shape so nothing is letterboxed and nothing
+     is cropped. A bare `aspect-ratio` plus `max-height` would clamp the height
+     and leave the width at 100 %, which silently changes the ratio -- and the
+     crop maths below depends on the ratio being exact. Deriving the width from
+     the capped height keeps it true. */
+  aspect-ratio: var(--ar, 16 / 9);
+  max-height: calc(70vh / var(--ui-zoom));
+  width: min(100%, calc(calc(70vh / var(--ui-zoom)) * var(--arn, 1.7778)));
+  margin-inline: auto;
+}
+
+/* Cropping stage: the poster and the video are scaled and offset identically,
+   so a clip whose baked bands were trimmed in the card is trimmed here too.
+
+   The factors arrive as plain numbers from JS. Computing them in CSS is not
+   possible: `calc(100% / (1 - 11.5%))` divides a length by a percentage, which
+   is invalid, and the declaration is dropped silently. */
+.vplay__crop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vplay__crop > img,
+.vplay__crop > video {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * var(--zx, 1));
+  height: calc(100% * var(--zy, 1));
+  margin-left: calc(-100% * var(--mx, 0));
+  margin-top: calc(-100% * var(--my, 0));
+  max-width: none;
+  object-fit: fill;
+  display: block;
+}
+
+.vplay__poster,
+.vplay__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.vplay__poster {
+  z-index: 1;
+  transition: opacity 0.45s ease;
+}
+
+/* the video only becomes visible once it can actually paint a frame: that
+   cross-fade is what covers the decode delay after a click */
+.vplay__video {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  cursor: pointer;
+}
+
+.vplay.is-live .vplay__video {
+  opacity: 1;
+}
+
+.vplay.is-live .vplay__poster {
+  opacity: 0;
+}
+
+.vplay__busy {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.vplay.is-busy .vplay__busy {
+  opacity: 1;
+}
+
+.vplay__ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #e0a97f;
+  animation: vplay-spin 0.8s linear infinite;
+}
+
+@keyframes vplay-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* a large play button when paused; hidden while playing */
+.vplay__big {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(10, 15, 24, 0.62);
+  color: #fff;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.26s ease, transform 0.26s ease, background 0.2s ease;
+}
+
+.vplay__big svg {
+  width: 24px;
+  height: 24px;
+  margin-left: 3px;
+}
+
+.vplay__big:hover {
+  background: rgba(24, 34, 54, 0.86);
+  transform: scale(1.06);
+}
+
+.vplay__big.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
+}
+
+/* ---- control bar ---- */
+
+.vplay__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 10px;
+  background: linear-gradient(to top, rgba(8, 12, 20, 0.98), rgba(8, 12, 20, 0.9));
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+/* fades away while playing and the pointer is at rest */
+.vplay:not(.is-awake) .vplay__bar {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.vplay:not(.is-awake) .vplay__stage {
+  cursor: none;
+}
+
+.vplay__btn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #dbe4f2;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.vplay__btn:hover {
+  background: rgba(224, 169, 127, 0.16);
+  border-color: rgba(224, 169, 127, 0.5);
+  color: #ffe4cd;
+}
+
+.vplay__btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vplay__time {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: #93a1b8;
+  min-width: 76px;
+  text-align: center;
+}
+
+.vplay__track {
+  position: relative;
+  flex: 1;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.vplay__track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.vplay__buffered,
+.vplay__played {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.vplay__buffered {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.vplay__played {
+  background: linear-gradient(90deg, #5c9be8, #a98ff0 55%, #f0ae86);
+}
+
+.vplay__knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(224, 169, 127, 0.28);
+  transition: transform 0.15s ease;
+  pointer-events: none;
+}
+
+.vplay__track:hover .vplay__knob,
+.vplay__track:focus-visible .vplay__knob {
+  transform: scale(1.25);
+}
+
+.vplay__track:focus-visible::before {
+  box-shadow: 0 0 0 2px rgba(224, 169, 127, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vplay__poster,
+  .vplay__video,
+  .vplay__bar,
+  .vplay__big {
+    transition: none;
+  }
+
+  .vplay__ring {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .vplay__time {
+    display: none;
+  }
+
+  .vplay__big {
+    width: 52px;
+    height: 52px;
+    margin: -26px 0 0 -26px;
+  }
+
+  .vplay__bar {
+    gap: 8px;
+    padding: 8px 10px 9px;
+  }
 }
 
 /* ---------- toast ---------- */
