@@ -27,9 +27,12 @@
   margin-top: 0;
 }
 
+/* Two equal columns. Both stages are squares of the same size, so the two
+   zones line up along the top and the bottom edge -- the previous 1.1fr/0.9fr
+   split left them visibly out of step. */
 .vpair {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(18px, 2.4vw, 34px);
   margin-top: clamp(34px, 4vw, 54px);
   padding-top: clamp(26px, 3vw, 40px);
@@ -78,6 +81,20 @@
 .vzone__sub {
   font-size: 0.72rem;
   color: var(--muted);
+}
+
+.vzone__bar--tall {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+.vzone__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .vzone__hint {
@@ -359,7 +376,7 @@
 
 .vpile {
   position: relative;
-  height: clamp(258px, 24vw, 330px);
+  aspect-ratio: 1 / 1;
   border-radius: 12px;
   overflow: hidden;
   background:
@@ -439,7 +456,7 @@
   transform: rotate(var(--rot));
   transform-origin: 50% 50%;
   z-index: var(--z);
-  animation: vpile-cycle 26s ease-in-out infinite;
+  animation: vpile-cycle 58s ease-in-out infinite;
   animation-delay: var(--d);
   transition: border-color 0.24s ease, box-shadow 0.24s ease;
 }
@@ -458,15 +475,15 @@
     opacity: 0;
     visibility: hidden;
   }
-  7% {
+  9% {
     opacity: 0.94;
     visibility: visible;
   }
-  63% {
+  68% {
     opacity: 0.94;
     visibility: visible;
   }
-  72% {
+  78% {
     opacity: 0;
     visibility: hidden;
   }
@@ -528,15 +545,16 @@
 
 .vstack {
   position: relative;
-  height: clamp(300px, 33vw, 452px);
-  /* room on the right for the slivers of the cards behind */
-  --peek: clamp(26px, 3.4vw, 46px);
+  aspect-ratio: 1 / 1;
+  /* the front card plus three slivers must add up to the container width, or
+     the last sliver gets clipped by the square edge */
+  --peek: clamp(20px, 2.4vw, 30px);
 }
 
 .vstack__card {
   position: absolute;
-  /* the deck is centred in its column; the slivers fan to the right inside it */
-  left: calc((100% - (100% - var(--peek) * 3)) / 2);
+  /* flush left, so card + 3 peeks exactly fills the square */
+  left: 0;
   top: 50%;
   width: calc(100% - var(--peek) * 3);
   padding: 0;
@@ -978,4 +996,127 @@
 
 .vstack__grab:hover {
   background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(224, 169, 127, 0.22));
+}
+
+
+/* ==========================================================================
+   03 · foreground motion for the card deck
+   A slow aurora behind the stack and a few drifting motes in front of it. Both
+   are decorative, both stop under reduced motion.
+   ========================================================================== */
+
+.vstack::before {
+  content: "";
+  position: absolute;
+  inset: 6% -4% -4% -4%;
+  border-radius: 40% 46% 42% 48%;
+  background:
+    radial-gradient(52% 52% at 30% 26%, rgba(143, 127, 221, 0.22), transparent 68%),
+    radial-gradient(48% 48% at 74% 68%, rgba(226, 160, 124, 0.18), transparent 66%),
+    radial-gradient(40% 40% at 52% 92%, rgba(88, 143, 220, 0.14), transparent 70%);
+  filter: blur(26px);
+  animation: vstack-aurora 18s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes vstack-aurora {
+  0% {
+    transform: translate3d(-2%, 1%, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-1%, -1%, 0) scale(1.02);
+    opacity: 0.85;
+  }
+}
+
+/* motes: a handful of soft points that rise past the deck */
+.vstack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 82%, rgba(226, 190, 160, 0.55) 0 1.4px, transparent 1.6px),
+    radial-gradient(circle at 34% 68%, rgba(190, 180, 245, 0.5) 0 1.1px, transparent 1.4px),
+    radial-gradient(circle at 62% 88%, rgba(226, 190, 160, 0.45) 0 1px, transparent 1.3px),
+    radial-gradient(circle at 78% 60%, rgba(190, 180, 245, 0.4) 0 1.3px, transparent 1.6px),
+    radial-gradient(circle at 88% 78%, rgba(226, 190, 160, 0.35) 0 0.9px, transparent 1.2px),
+    radial-gradient(circle at 48% 74%, rgba(190, 180, 245, 0.35) 0 1px, transparent 1.3px);
+  background-size: 100% 100%;
+  animation: vstack-motes 22s linear infinite;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0.85;
+}
+
+@keyframes vstack-motes {
+  0% {
+    transform: translate3d(0, 12px, 0);
+    opacity: 0.35;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  60% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(-10px, -34px, 0);
+    opacity: 0;
+  }
+}
+
+/* a slow sheen across the front card */
+.vstack__card.is-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    104deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.12) 47%,
+    rgba(255, 255, 255, 0.02) 55%,
+    transparent 66%
+  );
+  background-size: 260% 100%;
+  animation: vstack-sheen 7.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes vstack-sheen {
+  0% {
+    background-position: 130% 0;
+  }
+  55%,
+  100% {
+    background-position: -130% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vstack::before,
+  .vstack::after,
+  .vstack__card.is-front::after {
+    animation: none;
+  }
+}
+
+/* ---------- narrow screens: stack the pair, keep both stages square -------- */
+
+@media (max-width: 1180px) {
+  .vpair {
+    grid-template-columns: 1fr;
+  }
+
+  .vpile,
+  .vstack {
+    max-width: 520px;
+    margin-inline: auto;
+  }
 }

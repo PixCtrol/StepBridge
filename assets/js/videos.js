@@ -187,28 +187,40 @@
     // Hand-placed slots, in percent. Widths are percent of the field too, so the
     // pile keeps its density when the column is narrow. Rotations alternate sign
     // so neighbours read as separate photographs rather than one broken strip.
+    // Laid out for a square field. Each item's height is (w% / 3.47) of the
+    // field, so a slot at y with w <= 52 must stay at or below y 76 to clear
+    // the bottom edge.
     const SLOTS = [
-      { x: 0, y: 2, w: 47, rot: -6 },
-      { x: 34, y: 0, w: 42, rot: 4 },
-      { x: 64, y: 4, w: 44, rot: -3 },
-      { x: 3, y: 26, w: 52, rot: 5 },
-      { x: 40, y: 19, w: 40, rot: -8 },
-      { x: 68, y: 24, w: 43, rot: 3 },
-      { x: 0, y: 47, w: 44, rot: -4 },
-      { x: 25, y: 43, w: 53, rot: 6 },
-      { x: 58, y: 48, w: 45, rot: -2 },
-      { x: 2, y: 68, w: 48, rot: 3 },
-      { x: 34, y: 66, w: 41, rot: -6 },
-      { x: 62, y: 71, w: 44, rot: 5 },
-      { x: 14, y: 86, w: 39, rot: -3 },
-      { x: 46, y: 88, w: 47, rot: 6 },
-      { x: 74, y: 84, w: 41, rot: -4 },
-      { x: 30, y: 8, w: 30, rot: 8 },
-      { x: 52, y: 34, w: 32, rot: -5 },
-      { x: 80, y: 56, w: 34, rot: 4 },
+      { x: 0, y: 2, w: 48, rot: -6 },
+      { x: 36, y: 0, w: 42, rot: 4 },
+      { x: 66, y: 5, w: 44, rot: -3 },
+      { x: 3, y: 24, w: 52, rot: 5 },
+      { x: 42, y: 18, w: 40, rot: -8 },
+      { x: 70, y: 25, w: 42, rot: 3 },
+      { x: 0, y: 45, w: 44, rot: -4 },
+      { x: 26, y: 41, w: 52, rot: 6 },
+      { x: 60, y: 47, w: 44, rot: -2 },
+      { x: 4, y: 65, w: 46, rot: 3 },
+      { x: 36, y: 62, w: 42, rot: -6 },
+      { x: 66, y: 68, w: 40, rot: 5 },
+      { x: 20, y: 78, w: 34, rot: -3 },
+      { x: 50, y: 79, w: 38, rot: 6 },
+      { x: 76, y: 74, w: 30, rot: 8 },
+      { x: 14, y: 33, w: 28, rot: -5 },
+      { x: 52, y: 33, w: 26, rot: 4 },
+      { x: 74, y: 45, w: 24, rot: -6 },
+      /* corners and centre gaps: without these the square reads as a pile that
+         has slid into the top-left corner */
+      { x: 30, y: 52, w: 26, rot: 7 },
+      { x: 58, y: 55, w: 22, rot: -5 },
+      { x: 62, y: 84, w: 32, rot: 4 },
+      { x: 84, y: 66, w: 15, rot: -7 },
+      { x: 8, y: 88, w: 20, rot: 5 },
+      { x: 0, y: 74, w: 30, rot: -6 },
+      { x: 22, y: 70, w: 24, rot: 8 },
     ];
 
-    const CYCLE = 26; // seconds; every frame runs the same loop, offset in phase
+    const CYCLE = 58; // seconds per frame; slow enough that arrivals read as arrivals
 
     SLOTS.forEach((slot, i) => {
       const item = DATA.four[i % DATA.four.length];
@@ -307,13 +319,23 @@
       layout();
     }
 
+    // the peek width is a CSS clamp; read it once per layout so the two stay in
+    // step when the column resizes
+    let peekPx = 30;
+
+    function measurePeek() {
+      const v = parseFloat(getComputedStyle(host).getPropertyValue("--peek"));
+      if (v > 0) peekPx = v;
+    }
+
     function layout() {
+      measurePeek();
       const n = cards.length;
       cards.forEach((card, i) => {
         // display position 0 = front, 1..3 = the visible slivers, >3 = hidden
         const p = (i - front + n) % n;
         const k = Math.min(p, 3);
-        card.style.setProperty("--tx", k * 44 + "px");
+        card.style.setProperty("--tx", k * peekPx + "px");
         card.style.setProperty("--ty", k * -4 + "px");
         card.style.setProperty("--rot", k * 1.5 + "deg");
         card.style.setProperty("--sc", (1 - k * 0.045).toFixed(3));

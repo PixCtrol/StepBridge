@@ -438,7 +438,9 @@ a.icon-btn {
 .hero {
   position: relative;
   padding-top: 140px;
-  padding-bottom: 0;
+  /* the comparison section below opens with a hairline rule; without this the
+     rule lands immediately under the CTA buttons and looks like part of them */
+  padding-bottom: clamp(46px, 5.6vw, 78px);
   overflow: hidden;
   border-top: 0;
 }

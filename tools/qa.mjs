@@ -142,7 +142,37 @@ check("pile frames cycle on staggered phases",
 check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
 check("pile sits on a decorated plate",
   (await evaluate("!!document.querySelector('.vframe') && document.querySelectorAll('.vframe__corner').length")) === 4);
-check("pile is compact", (await evaluate("document.querySelector('.vpile').getBoundingClientRect().height")) < 340);
+check("the two lower zones are equal squares, aligned",
+  await evaluate(`(() => {
+    const p = document.querySelector(".vpile").getBoundingClientRect();
+    const s = document.querySelector(".vstack").getBoundingClientRect();
+    return Math.abs(p.width - s.width) < 2 && Math.abs(p.height - s.height) < 2 &&
+           Math.abs(p.top - s.top) < 2 && Math.abs(p.width - p.height) < 2;
+  })()`));
+check("the pile plate is square", await evaluate(`(() => {
+  const r = document.querySelector(".vpile").getBoundingClientRect();
+  return Math.abs(r.width - r.height) < 2 && r.width > 400;
+})()`));
+check("the deck keeps all its slivers inside the square", await evaluate(`(() => {
+  const host = document.querySelector(".vstack").getBoundingClientRect();
+  return [...document.querySelectorAll(".vstack__card")].every((c) => c.getBoundingClientRect().right <= host.right + 1);
+})()`));
+check("the front card dominates its square", await evaluate(`(() => {
+  const host = document.querySelector(".vstack").getBoundingClientRect();
+  const front = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
+  return front.width / host.width > 0.8;
+})()`));
+check("the pile breathes slowly", (await evaluate("parseFloat(getComputedStyle(document.querySelector('.vpile__item')).animationDuration)")) >= 50);
+check("the deck has foreground motion", await evaluate(`(() => {
+  const before = getComputedStyle(document.querySelector(".vstack"), "::before");
+  const after = getComputedStyle(document.querySelector(".vstack"), "::after");
+  return before.animationName === "vstack-aurora" && after.animationName === "vstack-motes";
+})()`));
+check("the CTA row is clear of the section rule", await evaluate(`(() => {
+  const cta = document.querySelector(".cta-row").getBoundingClientRect();
+  const rule = document.querySelector(".vgal").getBoundingClientRect();
+  return rule.top - cta.bottom > 40;
+})()`));
 
 const pilePin = await evaluate(`(async () => {
   const item = document.querySelectorAll(".vpile__item")[3];
