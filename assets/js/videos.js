@@ -33,6 +33,9 @@
 
   const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>',
+    expand:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 3h6v6M21 15v6h-6M3 15v6h6"/></svg>',
   };
 
   const CAPTION_PAIR =
@@ -65,11 +68,117 @@
     // px per second; slow enough to read a frame as it passes
     // px/s: slow enough that a frame can actually be read as it passes
     const SPEED = [13, 11, 12];
+    /* One observer for every tile, created once and reused across builds. The
+       rootMargin gives a tile a head start: it is asked for a slot a little
+       before it is fully on screen, so the swap happens off-camera. */
+    const IO = (function makeIO() {
+      if (!("IntersectionObserver" in window)) return { observe() {}, disconnect() {} };
+      return new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const node = entry.target;
+            if (entry.isIntersecting) POOL.waiting.add(node);
+            else demote(node);
+          });
+          // whenever the set of candidates changes, re-pick the best ones
+          rebalance();
+        },
+        { rootMargin: "220px 0px", threshold: 0.01 }
+      );
+    })();
+
     const families = [
       ["all", "All", () => DATA.two],
       ["1.3B", "1.3B", () => DATA.two.filter((x) => x.m === "1.3B")],
       ["14B", "14B", () => DATA.two.filter((x) => x.m === "14B")],
     ];
+
+    /* ---- the live pool -------------------------------------------------
+       A tile owns a poster and, once promoted, a <video>. Only POOL.limit tiles
+       hold a decoder at a time; the rest fall back to the poster and are
+       promoted as soon as a slot frees up or they drift toward the centre. */
+
+    const POOL = {
+      limit: 12,
+      live: new Map(), // tile -> video
+      waiting: new Set(), // tiles that want a slot
+      reduced:
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        (navigator.connection && navigator.connection.saveData === true),
+    };
+
+    function poolLimit() {
+      const vw = window.innerWidth;
+      if (vw < 760) return 3;
+      if (vw < 1180) return 6;
+      return 12;
+    }
+    POOL.limit = poolLimit();
+
+    // how central a tile is: 0 at the viewport centre, larger toward the edges
+    function centrality(node) {
+      const r = node.getBoundingClientRect();
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const dx = r.left + r.width / 2 - cx;
+      const dy = r.top + r.height / 2 - cy;
+      return Math.hypot(dx, dy);
+    }
+
+    function promote(node) {
+      const v = node._video;
+      if (!v) return;
+      if (POOL.live.has(node)) return;
+      if (POOL.live.size >= POOL.limit) {
+        POOL.waiting.add(node);
+        return;
+      }
+      POOL.waiting.delete(node);
+      POOL.live.set(node, v);
+
+      if (!v.getAttribute("src")) {
+        v.setAttribute("src", node._src);
+        v.load();
+      }
+      const go = () => {
+        if (!POOL.live.has(node)) return;
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      };
+      if (v.readyState >= 2) go();
+      else v.addEventListener("canplay", go, { once: true });
+    }
+
+    function demote(node) {
+      const v = POOL.live.get(node);
+      POOL.waiting.delete(node);
+      node.classList.remove("is-video");
+      if (!v) return;
+      POOL.live.delete(node);
+      v.pause();
+      // handing the decoder back: pause alone keeps it resident
+      v.removeAttribute("src");
+      v.load();
+      // fill the freed slot with the most central waiter
+      let best = null;
+      let bestD = Infinity;
+      POOL.waiting.forEach((n) => {
+        const d = centrality(n);
+        if (d < bestD) {
+          bestD = d;
+          best = n;
+        }
+      });
+      if (best) promote(best);
+    }
+
+    // rebuild the pool from scratch: most central first, everything else waits
+    function rebalance() {
+      const all = Array.from(POOL.waiting).concat(Array.from(POOL.live.keys()));
+      all.sort((a, b) => centrality(a) - centrality(b));
+      all.forEach((node) => demote(node));
+      all.slice(0, POOL.limit).forEach((node) => promote(node));
+    }
 
     function tile(item) {
       const b = el("button", "vmtile");
@@ -78,15 +187,29 @@
       b.innerHTML =
         '<span class="vmtile__shot">' +
         '<img src="' + POS + item.p + '" alt="" decoding="async">' +
+        '<video class="vmtile__video" muted loop playsinline preload="none" ' +
+        'aria-hidden="true"></video>' +
         '<span class="vmtile__seam" aria-hidden="true"></span>' +
         '<span class="vmtile__tag vmtile__tag--l">2-step</span>' +
         '<span class="vmtile__tag vmtile__tag--r">+ StepBridge</span>' +
-        '<span class="vmtile__play"><i>' + ICON.play + "</i></span>" +
+        '<span class="vmtile__play"><i>' + ICON.expand + "</i></span>" +
         "</span>" +
         '<span class="vmtile__meta">' +
         '<span class="vmtile__t">' + item.t + "</span>" +
         '<span class="vmtile__k"><i>' + item.m + "</i><i>" + item.k + "</i></span>" +
         "</span>";
+
+      const v = b.querySelector(".vmtile__video");
+      b._video = v;
+      b._src = VID + item.v;
+      v.muted = true;
+
+      /* the poster is already on screen, so there is nothing to wait for: the
+         clip simply fades in under the same labels when its first frame is
+         decoded. That is the whole "smooth" trick -- no black frame, ever. */
+      v.addEventListener("playing", () => b.classList.add("is-video"));
+      v.addEventListener("emptied", () => b.classList.remove("is-video"));
+
       b.addEventListener("click", () =>
         openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p)
       );
@@ -101,6 +224,11 @@
       const buckets = [[], [], []];
       list.forEach((item, i) => buckets[i % 3].push(item));
 
+      // every tile from the previous build is being thrown away, so their
+      // decoders must be handed back before the DOM is replaced
+      IO.disconnect();
+      Array.from(POOL.live.keys()).forEach((n) => demote(n));
+      POOL.waiting.clear();
       host.innerHTML = "";
 
       buckets.forEach((items, r) => {
@@ -130,6 +258,14 @@
 
         row.appendChild(track);
         host.appendChild(row);
+
+        /* observe each new tile: near the viewport it asks for a decoder slot,
+           far from it, it gives the slot back */
+        if (!POOL.reduced && "IntersectionObserver" in window) {
+          track.querySelectorAll(".vmtile").forEach((t) => {
+            IO.observe(t);
+          });
+        }
 
         const unit = track.scrollWidth / 2;
         track.style.animationDuration = Math.max(40, unit / SPEED[r]) + "s";
@@ -174,9 +310,21 @@
     window.addEventListener("resize", () => {
       clearTimeout(t);
       t = setTimeout(() => {
+        POOL.limit = poolLimit();
         const active = chips && chips.querySelector(".chip.is-active");
         build(active ? active.dataset.family : "all");
       }, 220);
+    });
+
+    // a tab in the background should not keep twelve decoders busy
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        Array.from(POOL.live.keys()).forEach((n) => demote(n));
+      } else {
+        POOL.live.clear();
+        Array.from(document.querySelectorAll(".vmtile")).forEach((n) => POOL.waiting.add(n));
+        rebalance();
+      }
     });
   })();
 

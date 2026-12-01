@@ -296,6 +296,35 @@
   filter: brightness(1.06) saturate(1.03);
 }
 
+/* The clip fades in on top of the poster once its first frame is decoded. The
+   poster is never removed: if a tile loses its decoder to the pool, the class
+   goes away and the poster is simply there again, with no black flash. */
+.vmtile__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.vmtile.is-video .vmtile__video {
+  opacity: 1;
+}
+
+/* a very faint tint on the moving tiles, so a wall of 12 clips does not glare
+   against the page's dark surface */
+.vmtile.is-video .vmtile__shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 10, 18, 0.06);
+  pointer-events: none;
+}
+
 .vmtile__seam {
   position: absolute;
   z-index: 2;
@@ -347,8 +376,8 @@
 }
 
 .vmtile__play i {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -359,9 +388,8 @@
 }
 
 .vmtile__play svg {
-  width: 11px;
-  height: 11px;
-  margin-left: 1px;
+  width: 12px;
+  height: 12px;
   color: #fff;
 }
 

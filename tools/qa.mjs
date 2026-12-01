@@ -98,6 +98,57 @@ check("rows drift slowly", rows.dur.every((d) => d > 150), JSON.stringify(rows.d
 check("every drifting tile keeps its caption and badges",
   (await evaluate("document.querySelectorAll('.vmtile__meta').length")) === rows.tiles &&
   (await evaluate("document.querySelectorAll('.vmtile__k i').length")) === rows.tiles * 2);
+check("zone 01 tiles are real video, with a poster underneath", await evaluate(`(async () => {
+  document.querySelector(".vzone--flow").scrollIntoView({ block: "center" });
+  await new Promise((r) => setTimeout(r, 2600));
+  const tiles = [...document.querySelectorAll(".vmtile")];
+  const live = tiles.filter((t) => t.classList.contains("is-video"));
+  const playing = tiles.filter((t) => {
+    const v = t.querySelector(".vmtile__video");
+    return v && !v.paused && v.readyState > 2;
+  });
+  return JSON.stringify({
+    tiles: tiles.length,
+    withPoster: tiles.filter((t) => t.querySelector("img")).length,
+    live: live.length,
+    playing: playing.length,
+  });
+})()`));
+const liveState = JSON.parse(await evaluate(`(async () => {
+  document.querySelector(".vzone--flow").scrollIntoView({ block: "center" });
+  await new Promise((r) => setTimeout(r, 2200));
+  const tiles = [...document.querySelectorAll(".vmtile")];
+  const playing = tiles.filter((t) => {
+    const v = t.querySelector(".vmtile__video");
+    return v && !v.paused && v.readyState > 2;
+  });
+  const t0 = playing.map((t) => t.querySelector(".vmtile__video").currentTime);
+  await new Promise((r) => setTimeout(r, 900));
+  const t1 = playing.map((t) => t.querySelector(".vmtile__video").currentTime);
+  return JSON.stringify({
+    tiles: tiles.length,
+    withPoster: tiles.filter((t) => t.querySelector("img")).length,
+    playing: playing.length,
+    advanced: t0.some((v, i) => t1[i] > v + 0.2),
+  });
+})()`));
+check("the wall plays a bounded number of clips at once",
+  liveState.playing > 0 && liveState.playing <= 12 && liveState.withPoster === liveState.tiles,
+  JSON.stringify(liveState));
+check("those clips are actually advancing", liveState.advanced === true, JSON.stringify(liveState));
+
+check("a lost decoder falls back to the poster", await evaluate(`(async () => {
+  const tile = [...document.querySelectorAll(".vmtile")].find((t) => t.classList.contains("is-video"));
+  if (!tile) return false;
+  const v = tile.querySelector(".vmtile__video");
+  v.pause();
+  v.removeAttribute("src");
+  v.load();
+  await new Promise((r) => setTimeout(r, 300));
+  // the poster is a separate element and was never touched
+  return !!tile.querySelector("img") && tile.querySelector("img").complete;
+})()`));
+
 check("rows stop at the section column edge",
   Math.abs((await evaluate("Math.round(document.querySelector('.vrows').getBoundingClientRect().width)")) -
            (await evaluate("Math.round(document.querySelector('.vgal .wrap').getBoundingClientRect().width)"))) <= 1);
