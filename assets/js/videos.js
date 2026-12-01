@@ -74,10 +74,13 @@
      uncropped original with a CSS trim (which flashes the baked white band
      during the morph). The video still needs the CSS crop -- its bands are
      burned into the pixels. */
-  function openLightbox(src, title, sub, caption, poster, crop, legendRows, source, posterOverride) {
+  /* `expectRatio` is the shape the dialog should take immediately, before the
+     clip reports its own dimensions. Callers always know it: the pair clips are
+     1664x480 and the seed grids are 1062x986 after cropping. */
+  function openLightbox(src, title, sub, caption, poster, crop, legendRows, source, posterOverride, expectRatio) {
     if (typeof window.SBopenVideo === "function") {
       window.SBopenVideo(
-        src, title, sub, caption, posterOverride || poster, crop, legendRows, source
+        src, title, sub, caption, posterOverride || poster, crop, legendRows, source, expectRatio
       );
     }
   }
@@ -299,7 +302,7 @@
         if (window.SBpreload) window.SBpreload(VID + item.v);
       });
       b.addEventListener("click", () =>
-        openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p, null, null, b)
+        openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p, null, null, b, null, "1664 / 480")
       );
       return b;
     }
@@ -876,7 +879,8 @@
           SEED_CROP,
           SEED_ROWS,
           b,
-          POS + (item.pc || item.p)
+          POS + (item.pc || item.p),
+          "1062 / 986"
         );
       };
       b.addEventListener("click", () => b._reveal());

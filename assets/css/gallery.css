@@ -1241,10 +1241,9 @@
   top: 0;
   bottom: 0;
   right: 0;
-  /* Starts a little *inside* the front card rather than on its border: landing
-     on an exact edge is fiddly, and the reader's instinct is to nudge while
-     still over the card. */
-  left: calc(100% - var(--peek) * 3 - var(--nudge-inset));
+  /* Begins exactly at the front card's right border: the exposed edge is the
+     region that answers, which is what the reader expects. */
+  left: calc(100% - var(--peek) * 3);
   z-index: 40;
   cursor: e-resize;
   border-radius: 0 12px 12px 0;

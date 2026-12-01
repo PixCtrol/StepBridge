@@ -457,7 +457,7 @@
     return m + ":" + String(s2).padStart(2, "0");
   };
 
-  function buildPlayer(src, poster, crop, legendRows) {
+  function buildPlayer(src, poster, crop, legendRows, expectRatio) {
     const ICON = {
       play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>',
       pause:
@@ -533,6 +533,20 @@
       stage.style.setProperty("--arn", String(rw / rh));
       fitDialogTo(stage, rw / rh);
     };
+    /* Seed the stage with the ratio the caller already knows.
+
+       Without this, a cold clip left the stage on the CSS default (16 / 9) until
+       metadata arrived: the stage became a tall box, the 3.47:1 video was
+       letterboxed inside it, and the reader saw large black bands above and
+       below the picture. A warmed clip hid the bug, which is why it only showed
+       up sometimes. */
+    if (expectRatio) {
+      stage.style.setProperty("--ar", expectRatio);
+      stage.style.setProperty("--arn", String(expectRatio));
+      const [rw0, rh0] = String(expectRatio).split("/").map((n) => parseFloat(n));
+      if (rw0 && rh0) fitDialogTo(stage, rw0 / rh0);
+    }
+
     /* A warmed element may already have its metadata, in which case
        `loadedmetadata` has fired long ago and a late listener never runs -- the
        stage then kept the CSS default ratio and the clip played letterboxed
@@ -799,13 +813,13 @@
     host.style.width = Math.round(w) + extra + "px";
   }
 
-  function openVideo(src, title, sub, caption, poster, crop, legendRows, source) {
+  function openVideo(src, title, sub, caption, poster, crop, legendRows, source, expectRatio) {
     lbTitle.textContent = title || "Video";
     lbSub.textContent = sub || "";
     lbCaption.textContent =
       caption || "Left: baseline two-step student. Right: the same student with StepBridge.";
     lbMedia.innerHTML = "";
-    const player = buildPlayer(src, poster, crop, legendRows);
+    const player = buildPlayer(src, poster, crop, legendRows, expectRatio);
     lbMedia.appendChild(player);
     const mediaOf = () => player.querySelector(".vplay__stage");
     openWithZoom(dialog, source, poster, mediaOf);
