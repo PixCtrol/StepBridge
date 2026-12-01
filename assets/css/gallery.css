@@ -382,31 +382,61 @@
 /* Exactly the footprint of the deck's front card: same width (the deck gives up
    three peeks for its slivers) and the same 1062/986 ratio as the cropped seed
    grid. Matching both means the two zones start and end on the same lines. */
+/* Width and height are decoupled here on purpose. The height is pinned to the
+   deck's front card (0.9277 = 986/1062) so the two plates still start and end
+   on the same lines, while the width grows toward the deck's full 573 px: the
+   deck is wider than its own front card because of the three slivers, and
+   matching only the card left 02 visibly narrow. */
 .vframe {
   position: relative;
-  width: calc(100% - var(--peek) * 3);
-  aspect-ratio: 1062 / 986;
+  /* 551/465 is the deck's front card height against the wider plate: the ratio
+     is fixed, so the height stays pinned to the deck while the width grows. A
+     `height: calc(100% * ...)` would not work here -- the percentage resolves
+     against an auto-height parent and collapses to nothing. */
+  width: calc(100% - var(--peek) * 0.9);
+  aspect-ratio: 551 / 465;
   padding: clamp(8px, 0.95vw, 12px);
   border-radius: 16px;
   color: #c98a5f;
-  background: linear-gradient(
-    135deg,
-    rgba(200, 138, 95, 0.13),
-    rgba(106, 99, 168, 0.1) 52%,
-    rgba(200, 138, 95, 0.12)
-  );
+  background:
+    linear-gradient(
+      135deg,
+      rgba(200, 138, 95, 0.15),
+      rgba(106, 99, 168, 0.11) 52%,
+      rgba(200, 138, 95, 0.14)
+    );
   box-shadow:
-    inset 0 0 0 1px rgba(200, 138, 95, 0.45),
-    inset 0 0 0 4px rgba(255, 255, 255, 0.02),
+    /* inner hairline, then a soft bevel, then the drop shadow */
+    inset 0 0 0 1px rgba(214, 148, 106, 0.5),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.025),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 26px 54px -34px rgba(0, 0, 0, 0.85);
 }
 
 [data-theme="dark"] .vframe {
   color: #e0a97f;
   box-shadow:
-    inset 0 0 0 1px rgba(224, 169, 127, 0.42),
-    inset 0 0 0 4px rgba(255, 255, 255, 0.025),
+    inset 0 0 0 1px rgba(224, 169, 127, 0.46),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 26px 54px -34px rgba(0, 0, 0, 0.9);
+}
+
+/* a single diagonal highlight, so the plate reads as a surface rather than a
+   flat block of colour */
+.vframe::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
 }
 
 .vpile {
@@ -445,12 +475,14 @@
   max-width: 58%;
   aspect-ratio: 1664 / 480;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 4px;
   overflow: hidden;
   background: #070b12;
   cursor: zoom-in;
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 12px 26px -14px rgba(0, 0, 0, 0.92);
   transform: rotate(var(--rot));
   transform-origin: 50% 50%;
   z-index: var(--z);
@@ -554,9 +586,9 @@
     radial-gradient(1.3px 1.3px at 58% 38%, rgba(255, 255, 255, 0.6) 0 40%, transparent 60%),
     radial-gradient(1px 1px at 30% 8%, rgba(255, 240, 226, 0.7) 0 40%, transparent 60%),
     radial-gradient(1.2px 1.2px at 92% 40%, rgba(255, 255, 255, 0.55) 0 40%, transparent 60%);
-  background-size: 168px 168px;
+  background-size: 132px 132px;
   background-repeat: repeat;
-  opacity: 0.75;
+  opacity: 0.42;
   animation: vpile-stars 6.5s ease-in-out infinite alternate;
 }
 
@@ -574,43 +606,21 @@
   }
 }
 
-/* rain: slanted streaks falling across the frames */
-.vpile::after {
-  content: "";
+/* the starfield canvas: the middle distance, between the CSS star dots and the
+   photographs. Sized and painted by videos.js. */
+.vpile__sky {
   position: absolute;
-  inset: -12% -12% 0 -12%;
-  z-index: 200;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
-  background-image: repeating-linear-gradient(
-    100deg,
-    transparent 0 22px,
-    rgba(198, 220, 255, 0.34) 22px 23px,
-    transparent 23px 46px
-  );
-  background-size: 46px 150px;
-  opacity: 0.55;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 82%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 82%, transparent);
-  animation: vpile-rain 1.1s linear infinite;
-}
-
-@keyframes vpile-rain {
-  from {
-    background-position: 0 -150px;
-  }
-  to {
-    background-position: -26px 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vpile::before,
-  .vpile::after {
+  .vpile::before {
     animation: none;
-  }
-
-  .vpile::after {
-    display: none;
   }
 }
 

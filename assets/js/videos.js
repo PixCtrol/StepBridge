@@ -255,6 +255,266 @@
   })();
 
   /* ====================================================================== */
+  /* 02b · starfield                                                        */
+  /* ====================================================================== */
+
+  (function starfield() {
+    const field = document.getElementById("pileField");
+    const canvas = field && field.querySelector(".vpile__sky");
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // colour temperatures: warm white, cool blue, pale gold
+    const TINTS = [
+      [255, 250, 238],
+      [206, 220, 255],
+      [255, 226, 186],
+    ];
+
+    const SPRITE = 96; // logical size of one cached sparkle
+
+    /* ---- sprite: one four-point sparkle plus its halo ---- */
+    function makeSprite(rgb) {
+      const c = document.createElement("canvas");
+      c.width = SPRITE;
+      c.height = SPRITE;
+      const g = c.getContext("2d");
+      const m = SPRITE / 2;
+      const [r, gr, b] = rgb;
+
+      // halo
+      const halo = g.createRadialGradient(m, m, 0, m, m, m);
+      halo.addColorStop(0, `rgba(${r}, ${gr}, ${b}, 0.95)`);
+      halo.addColorStop(0.18, `rgba(${r}, ${gr}, ${b}, 0.5)`);
+      halo.addColorStop(0.45, `rgba(${r}, ${gr}, ${b}, 0.12)`);
+      halo.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`);
+      g.fillStyle = halo;
+      g.fillRect(0, 0, SPRITE, SPRITE);
+
+      // four-point sparkle: straight spikes with concave sides
+      const spike = m * 0.94;
+      const waist = m * 0.13;
+      g.beginPath();
+      g.moveTo(m, m - spike);
+      g.quadraticCurveTo(m + waist, m - waist, m + spike, m);
+      g.quadraticCurveTo(m + waist, m + waist, m, m + spike);
+      g.quadraticCurveTo(m - waist, m + waist, m - spike, m);
+      g.quadraticCurveTo(m - waist, m - waist, m, m - spike);
+      g.closePath();
+      g.fillStyle = `rgba(255, 255, 255, 0.92)`;
+      g.fill();
+
+      return c;
+    }
+
+    const sprites = TINTS.map(makeSprite);
+
+    /* ---- the swarm ---- */
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    let stars = [];
+    let meteors = [];
+    let nextMeteor = 0;
+    let raf = 0;
+    let last = 0;
+    let visible = true;
+
+    // a thin star's radius drives far more of the look than its count: vary it
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    function seed() {
+      const n = Math.round(Math.min(92, Math.max(40, w * h / 2900)));
+      stars = [];
+      for (let i = 0; i < n; i++) {
+        const r = rand(0.7, 2.9);
+        stars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r,
+          // big stars fall slower, which reads as depth
+          vy: rand(7, 19) * (1.7 - r * 0.36),
+          // only the brighter stars get a trail, or the sky turns to rain again
+          trail: r > 1.9 && Math.random() < 0.55,
+          amp: rand(6, 24),
+          freq: rand(0.12, 0.4),
+          phase: Math.random() * Math.PI * 2,
+          tw: rand(1.8, 4.6),
+          twoff: Math.random() * Math.PI * 2,
+          tint: i % TINTS.length,
+          spin: rand(-0.5, 0.5),
+          rot: Math.random() * Math.PI,
+        });
+      }
+    }
+
+    function resize() {
+      const rect = field.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = rect.width;
+      h = rect.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed();
+    }
+
+    function drawStar(st, t) {
+      // twinkle: a slow sine, so stars brighten and dim out of step
+      const pulse = 0.5 + 0.5 * Math.sin((t / st.tw) * Math.PI * 2 + st.twoff);
+      const alpha = 0.24 + pulse * 0.76;
+      const size = st.r * (3.1 + pulse * 1.9);
+
+      const sway = Math.sin((t * st.freq) + st.phase) * st.amp;
+      const x = st.x + sway;
+      const y = st.y;
+
+      if (st.trail) {
+        const len = size * (1.6 + pulse * 1.4);
+        const g = ctx.createLinearGradient(x, y - len, x, y);
+        const [r, gr, b] = TINTS[st.tint];
+        g.addColorStop(0, `rgba(${r}, ${gr}, ${b}, 0)`);
+        g.addColorStop(1, `rgba(${r}, ${gr}, ${b}, ${alpha * 0.55})`);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.fillRect(x - size * 0.1, y - len, size * 0.2, len);
+      }
+
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sprites[st.tint], x - size, y - size, size * 2, size * 2);
+    }
+
+    function spawnMeteor(t) {
+      // start off the top-right, travel down-left: reads as a shooting star
+      meteors.push({
+        x: rand(w * 0.35, w * 1.05),
+        y: rand(-40, h * 0.3),
+        vx: -rand(150, 260),
+        vy: rand(110, 190),
+        life: 0,
+        ttl: rand(0.75, 1.3),
+        len: rand(60, 130),
+        born: t,
+      });
+    }
+
+    function drawMeteor(mt) {
+      const k = mt.life / mt.ttl;
+      const fade = Math.sin(Math.min(1, k) * Math.PI); // in and out
+      const nx = mt.vx / Math.hypot(mt.vx, mt.vy);
+      const ny = mt.vy / Math.hypot(mt.vx, mt.vy);
+      const tailX = mt.x - nx * mt.len;
+      const tailY = mt.y - ny * mt.len;
+
+      const grad = ctx.createLinearGradient(mt.x, mt.y, tailX, tailY);
+      grad.addColorStop(0, `rgba(255, 250, 240, ${0.9 * fade})`);
+      grad.addColorStop(0.35, `rgba(206, 220, 255, ${0.35 * fade})`);
+      grad.addColorStop(1, "rgba(206, 220, 255, 0)");
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(mt.x, mt.y);
+      ctx.lineTo(tailX, tailY);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.95 * fade})`;
+      ctx.beginPath();
+      ctx.arc(mt.x, mt.y, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function step(now) {
+      raf = requestAnimationFrame(step);
+      if (!visible) return;
+
+      const t = now / 1000;
+      const dt = last ? Math.min(0.05, t - last) : 0.016;
+      last = t;
+
+      ctx.clearRect(0, 0, w, h);
+
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        st.y += st.vy * dt;
+        // wrap with a little overlap so nothing pops at the seam
+        if (st.y - 12 > h) {
+          st.y = -12;
+          st.x = Math.random() * w;
+        }
+        drawStar(st, t);
+      }
+
+      if (t > nextMeteor) {
+        spawnMeteor(t);
+        nextMeteor = t + rand(7, 15);
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const mt = meteors[i];
+        mt.life += dt;
+        mt.x += mt.vx * dt;
+        mt.y += mt.vy * dt;
+        drawMeteor(mt);
+        if (mt.life > mt.ttl) meteors.splice(i, 1);
+      }
+
+      ctx.globalAlpha = 1;
+    }
+
+    /* a still frame for reduced motion: same sprites, no animation */
+    function paintStill() {
+      ctx.clearRect(0, 0, w, h);
+      stars.forEach((st, i) => drawStar(st, i * 0.37));
+      ctx.globalAlpha = 1;
+    }
+
+    resize();
+
+    if (reduce) {
+      paintStill();
+    } else {
+      raf = requestAnimationFrame(step);
+    }
+
+    // stop painting when the plate is off screen, or the tab is hidden
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            visible = entry.isIntersecting;
+            if (visible && !reduce) last = 0;
+          });
+        },
+        { threshold: 0.05 }
+      ).observe(field);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) visible = false;
+      else visible = true;
+    });
+
+    let rz = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => {
+        resize();
+        if (reduce) paintStill();
+      }, 200);
+    });
+
+    window.addEventListener("pagehide", () => cancelAnimationFrame(raf));
+  })();
+
+  /* ====================================================================== */
   /* 03 · stacked cards                                                      */
   /* ====================================================================== */
 

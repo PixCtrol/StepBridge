@@ -146,20 +146,20 @@ check("pile sits on a decorated plate",
    before the section is scrolled into view, so absolute tops are not
    comparable. The pair aligns when the plate and the front card start at the
    same offset within their columns. */
-check("the two lower zones match in width and start together",
+check("the two lower zones start and end together",
   await evaluate(`(() => {
     const col1 = document.querySelector(".vzone--pile").getBoundingClientRect();
     const col2 = document.querySelector(".vzone--stack").getBoundingClientRect();
     const f = document.querySelector(".vframe").getBoundingClientRect();
     const c = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
-    return Math.abs(f.width - c.width) < 16 &&
-           Math.abs((f.top - col1.top) - (c.top - col2.top)) < 2 &&
-           Math.abs(f.height - c.height) < 60;
+    return Math.abs((f.top - col1.top) - (c.top - col2.top)) < 2 &&
+           Math.abs(f.height - c.height) < 2;
   })()`));
-check("the plate and the front card are the same box", await evaluate(`(() => {
+check("the plate is as tall as the deck card and nearly as wide as the deck", await evaluate(`(() => {
   const f = document.querySelector(".vframe").getBoundingClientRect();
   const c = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
-  return Math.abs(f.width - c.width) < 2 && Math.abs(f.height - c.height) < 2 && f.width > 380;
+  const d = document.querySelector(".vstack").getBoundingClientRect();
+  return Math.abs(f.height - c.height) < 2 && f.width > c.width && f.width < d.width && f.width > c.width * 1.06;
 })()`));
 check("the pile sits inside its plate", await evaluate(`(() => {
   const f = document.querySelector(".vframe").getBoundingClientRect();
@@ -189,12 +189,19 @@ check("the pile cycles briskly but not frantically", await evaluate(`(() => {
   const d = parseFloat(getComputedStyle(document.querySelector(".vpile__item")).animationDuration);
   return d >= 24 && d <= 46;
 })()`));
-check("the plate has both foreground effects", await evaluate(`(() => {
-  const p = document.querySelector(".vpile");
-  const b = getComputedStyle(p, "::before");
-  const a = getComputedStyle(p, "::after");
-  return b.animationName === "vpile-stars" && a.animationName === "vpile-rain" &&
-         Number(a.zIndex) > 10;
+check("the plate has a painted starfield", await evaluate(`(() => {
+  const cv = document.querySelector(".vpile__sky");
+  if (!cv || cv.width < 100) return false;
+  const g = cv.getContext("2d");
+  const px = g.getImageData(0, 0, cv.width, cv.height).data;
+  // count non-transparent pixels: a painted sky, not an empty canvas
+  let lit = 0;
+  for (let i = 3; i < px.length; i += 4) if (px[i] > 12) lit += 1;
+  return lit > 400;
+})()`));
+check("the rain layer is gone", await evaluate(`(() => {
+  const cs = getComputedStyle(document.querySelector(".vpile"), "::after");
+  return cs.animationName !== "vpile-rain" && cs.display !== "block";
 })()`));
 check("the deck has foreground motion", await evaluate(`(() => {
   const before = getComputedStyle(document.querySelector(".vstack"), "::before");
