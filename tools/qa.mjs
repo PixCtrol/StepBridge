@@ -94,6 +94,13 @@ check("three rows drift in alternating directions",
   rows.n === 3 && rows.dirs.join() === "left,right,left" && rows.names.every((x, i) => x === "vrow-" + rows.dirs[i]),
   JSON.stringify(rows.dirs) + " " + JSON.stringify(rows.names));
 check("row tracks are long enough to loop", rows.dur.every((d) => d > 30) && rows.tiles > 60, JSON.stringify(rows.dur));
+check("rows drift slowly", rows.dur.every((d) => d > 150), JSON.stringify(rows.dur));
+check("every drifting tile keeps its caption and badges",
+  (await evaluate("document.querySelectorAll('.vmtile__meta').length")) === rows.tiles &&
+  (await evaluate("document.querySelectorAll('.vmtile__k i').length")) === rows.tiles * 2);
+check("rows stop at the section column edge",
+  Math.abs((await evaluate("Math.round(document.querySelector('.vrows').getBoundingClientRect().width)")) -
+           (await evaluate("Math.round(document.querySelector('.vgal .wrap').getBoundingClientRect().width)"))) <= 1);
 
 /* A real pointer, dispatched over CDP: :hover cannot be faked from script, and
    native focus() does not raise focusin in a headless window. */
@@ -133,6 +140,9 @@ check("pile frames cycle on staggered phases",
   pile.n >= 14 && pile.anims.every((a) => a === "vpile-cycle") && pile.uniqDelays === pile.n,
   JSON.stringify({ n: pile.n, delays: pile.uniqDelays }));
 check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
+check("pile sits on a decorated plate",
+  (await evaluate("!!document.querySelector('.vframe') && document.querySelectorAll('.vframe__corner').length")) === 4);
+check("pile is compact", (await evaluate("document.querySelector('.vpile').getBoundingClientRect().height")) < 340);
 
 const pilePin = await evaluate(`(async () => {
   const item = document.querySelectorAll(".vpile__item")[3];
@@ -156,18 +166,33 @@ const stack = await evaluate(`(() => {
 })()`);
 check("one readable card with three slivers behind", stack.n === 7 && stack.front === 1 && stack.slivers === 4, JSON.stringify(stack));
 
-const stackAdvance = await evaluate(`(async () => {
-  const before = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
-  const sliver = [...document.querySelectorAll(".vstack__card")].find(
-    (c) => !c.classList.contains("is-front") && c.style.pointerEvents === "auto"
-  );
-  sliver.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
-  await new Promise((r) => setTimeout(r, 460));
-  sliver.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
-  const after = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
-  return { before, after, moved: before !== after };
-})()`);
-check("hovering a sliver brings it forward", stackAdvance.moved === true, JSON.stringify(stackAdvance));
+await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
+await sleep(500);
+const sliver = JSON.parse(await evaluate(`(() => {
+  const g = [...document.querySelectorAll(".vstack__grab")].find((x) => getComputedStyle(x).display !== "none");
+  const r = g.getBoundingClientRect();
+  return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
+})()`));
+const frontBefore = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+
+// a plain dwell must change nothing
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: sliver.x, y: sliver.y });
+await sleep(700);
+const afterDwell = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+
+// a rightward drag over the same sliver must bring it forward; Chrome emits one
+// pointermove per dispatch, so feed it a stream like a real hand would
+for (let dx = 4; dx <= 30; dx += 4) {
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: sliver.x + dx, y: sliver.y });
+  await sleep(30);
+}
+await sleep(520);
+const afterNudge = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+
+check("a dwell alone does not reshuffle the deck", afterDwell === frontBefore, JSON.stringify({ frontBefore, afterDwell }));
+check("a rightward nudge brings the sliver forward", afterNudge !== frontBefore, JSON.stringify({ frontBefore, afterNudge }));
+
 
 /* ---- layout + the wipe dialog ---- */
 check("layout is one zone above a pair", (await evaluate("getComputedStyle(document.querySelector('.vpair')).gridTemplateColumns.split(' ').length")) === 2);

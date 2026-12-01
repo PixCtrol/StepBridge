@@ -56,7 +56,8 @@
     if (!host) return;
 
     // px per second; slow enough to read a frame as it passes
-    const SPEED = [34, 30, 32];
+    // px/s: slow enough that a frame can actually be read as it passes
+    const SPEED = [13, 11, 12];
     const families = [
       ["all", "All", () => DATA.two],
       ["1.3B", "1.3B", () => DATA.two.filter((x) => x.m === "1.3B")],
@@ -68,12 +69,17 @@
       b.type = "button";
       b.title = item.t;
       b.innerHTML =
+        '<span class="vmtile__shot">' +
         '<img src="' + POS + item.p + '" alt="" decoding="async">' +
         '<span class="vmtile__seam" aria-hidden="true"></span>' +
         '<span class="vmtile__tag vmtile__tag--l">2-step</span>' +
         '<span class="vmtile__tag vmtile__tag--r">+ StepBridge</span>' +
         '<span class="vmtile__play"><i>' + ICON.play + "</i></span>" +
-        '<span class="vmtile__cap">' + item.t + "</span>";
+        "</span>" +
+        '<span class="vmtile__meta">' +
+        '<span class="vmtile__t">' + item.t + "</span>" +
+        '<span class="vmtile__k"><i>' + item.m + "</i><i>" + item.k + "</i></span>" +
+        "</span>";
       b.addEventListener("click", () =>
         openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR)
       );
@@ -104,7 +110,7 @@
            Both halves are built by calling tile() afresh. Do NOT clone with
            innerHTML: assigning innerHTML re-serialises and replaces the existing
            nodes, which silently drops every click listener attached to them. */
-        const tileW = Math.min(296, Math.max(210, window.innerWidth * 0.2)) + 8;
+        const tileW = Math.min(268, Math.max(196, window.innerWidth * 0.185)) + 8;
         const perUnit = Math.max(items.length, Math.ceil((window.innerWidth + 360) / tileW));
         const unitItems = [];
         for (let c = 0; c < perUnit; c += 1) {
@@ -239,8 +245,8 @@
     if (!host) return;
 
     const cards = [];
+    const strip = [];
     let front = 0;
-    let dwellTimer = 0;
 
     DATA.seed.forEach((item, i) => {
       const b = el("button", "vstack__card");
@@ -251,14 +257,40 @@
         '<span class="vstack__cap">' + item.t + "</span>";
       b.setAttribute("aria-label", item.t + " \u2014 8 methods by 5 seeds");
 
-      /* Hover brings a card forward, but only after a short dwell: the card
-         then slides under the pointer, and switching on bare mouseover would
-         ping-pong between neighbours as the stack reshuffles. */
-      b.addEventListener("pointerenter", () => {
-        clearTimeout(dwellTimer);
-        dwellTimer = setTimeout(() => setFront(i), 220);
+      /* Bringing a card forward needs a deliberate gesture: hold over the
+         sliver, then move right. A plain dwell is not enough -- the deck
+         reshuffles under the pointer, the pointer ends up over the next sliver,
+         and the stack cycles forever without the user moving at all.
+
+         So: remember where the pointer entered, and only fire once it has moved
+         ~18 px to the right. The origin is re-armed after each switch. */
+      let enterX = null;
+      let armed = true;
+
+      b.addEventListener("pointerenter", (e) => {
+        enterX = e.clientX;
+        armed = true;
       });
-      b.addEventListener("pointerleave", () => clearTimeout(dwellTimer));
+      b.addEventListener("pointermove", (e) => {
+        if (!armed || enterX === null) return;
+        if (e.clientX - enterX < 18) return;
+        armed = false;
+        setFront(i);
+      });
+      b.addEventListener("pointerleave", () => {
+        enterX = null;
+        armed = true;
+      });
+
+      /* A stacked card is mostly covered by the one in front of it, so only a
+         ~44 px strip is reachable. A dedicated grab strip is laid over exactly
+         that strip and carries the same gesture -- otherwise the pointer lands
+         on the card in front and nothing moves. */
+      const grab = el("span", "vstack__grab");
+      grab.setAttribute("aria-hidden", "true");
+      grab.dataset.index = String(i);
+      b.appendChild(grab);
+      strip.push(grab);
       b.addEventListener("focus", () => setFront(i));
       b.addEventListener("click", () => {
         setFront(i);
@@ -290,9 +322,49 @@
         card.classList.toggle("is-front", p === 0);
         // only the front plus the three slivers are reachable
         card.style.pointerEvents = p <= 3 ? "auto" : "none";
+        // the grab strip exists only on the covered cards
+        if (strip[i]) strip[i].style.display = p === 0 || p > 3 ? "none" : "block";
         card.setAttribute("aria-hidden", p > 3 ? "true" : "false");
       });
     }
+
+    /* One delegated gesture for the whole deck.
+
+       Why not one listener per card: the cards overlap, so a pointer that
+       "moves right" may cross from one card's hit area into another's, and the
+       per-element baseline gets reset before the threshold is reached. Watching
+       the deck as a whole keeps a single baseline for the gesture.
+
+       Why a nudge rather than a dwell: when a card comes forward the deck
+       reshuffles under the pointer, so a dwell alone would keep promoting
+       whatever slid under it, forever, without the user doing anything. */
+    let originX = null;
+    let fired = false;
+
+    function grabIndexAt(target) {
+      const g = target && target.closest && target.closest(".vstack__grab");
+      return g ? Number(g.dataset.index) : -1;
+    }
+
+    host.addEventListener("pointermove", (e) => {
+      const idx = grabIndexAt(e.target);
+      if (idx < 0) {
+        originX = null;
+        fired = false;
+        return;
+      }
+      if (originX === null) originX = e.clientX;
+      if (fired) return;
+      if (e.clientX - originX >= 16) {
+        fired = true;
+        setFront(idx);
+      }
+    });
+
+    host.addEventListener("pointerleave", () => {
+      originX = null;
+      fired = false;
+    });
 
     layout();
   })();
