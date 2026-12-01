@@ -438,6 +438,7 @@ a.icon-btn {
 .hero {
   position: relative;
   padding-top: 140px;
+  contain: layout paint style;
   /* the comparison section below opens with a hairline rule; without this the
      rule lands immediately under the CTA buttons and looks like part of them */
   padding-bottom: clamp(46px, 5.6vw, 78px);
@@ -2673,6 +2674,30 @@ body.is-modal .site-head *,
 body.is-modal main > section:not(.vgal) *,
 body.is-modal .flow__stage * {
   animation-play-state: paused !important;
+}
+
+/* ---------- off-screen sections are not laid out or painted ---------- */
+
+/* Painting a section nobody is looking at is pure cost, and this page is long:
+   the hero emblem alone animates an SVG continuously. `content-visibility: auto`
+   lets the browser skip layout, paint and compositing for a section until it
+   approaches the viewport. `contain-intrinsic-size: auto <estimate>` keeps the
+   scrollbar stable: the reported size is the estimate until the section has been
+   rendered once, after which the browser remembers its real size, so scrolling
+   never jumps.
+
+   The gallery is deliberately excluded -- its IntersectionObservers and video
+   pool depend on it staying live. */
+main > section:not(.vgal):not(#videos),
+.hero {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* a section that is skipped must not keep its animations ticking */
+body:not(.is-modal) .hero,
+body:not(.is-modal) .hero * {
+  animation-play-state: running;
 }
 
 /* ---------- toast ---------- */

@@ -106,6 +106,8 @@
         (entries) => {
           entries.forEach((entry) => {
             const node = entry.target;
+            // the record carries the geometry: no need to force a layout later
+            node._rect = entry.boundingClientRect;
             if (entry.isIntersecting) {
               // an element that wrapped in the marquee arrives back here at once
               cancelDemote(node);
@@ -131,6 +133,10 @@
        A tile owns a poster and, once promoted, a <video>. Only POOL.limit tiles
        hold a decoder at a time; the rest fall back to the poster and are
        promoted as soon as a slot frees up or they drift toward the centre. */
+
+    /* true while the rows are on screen; the watchdog consults it so an
+       off-screen gallery costs nothing */
+    let galleryVisible = false;
 
     const POOL = {
       limit: 12,
@@ -345,16 +351,23 @@
            ever asks for it back and it sits on its poster for as long as the
            row keeps it in view. Sweeping here makes coverage a property of the
            page rather than of event bookkeeping. */
-        if (POOL.live.size < POOL.limit) {
-          const vh = window.innerHeight;
+        /* Admit tiles that are on screen but have no decoder.
+
+           This used to call getBoundingClientRect() for every tile -- 74 forced
+           layouts every 1.4 s, including while the gallery was far off screen.
+           IntersectionObserver already reports a boundingClientRect for each
+           entry, so the geometry is cached on the node and read from there; and
+           the sweep is skipped entirely when the section is not visible. */
+        if (POOL.live.size < POOL.limit && galleryVisible) {
           let added = false;
           document.querySelectorAll(".vmtile").forEach((node) => {
             if (POOL.live.has(node) || POOL.waiting.has(node)) return;
             const v = node._video;
             if (!v || v.getAttribute("src")) return;
-            const r = node.getBoundingClientRect();
+            const r = node._rect;
+            if (!r) return; // never seen by the observer: not a candidate
             const near =
-              r.right > -120 && r.left < window.innerWidth + 120 && r.bottom > -120 && r.top < vh + 120;
+              r.right > -120 && r.left < window.innerWidth + 120 && r.bottom > -120 && r.top < window.innerHeight + 120;
             if (near) {
               POOL.waiting.add(node);
               added = true;
@@ -449,7 +462,10 @@
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(
         (entries) => {
-          entries.forEach((entry) => root.classList.toggle("is-held", !entry.isIntersecting));
+          entries.forEach((entry) => {
+            galleryVisible = entry.isIntersecting;
+            root.classList.toggle("is-held", !entry.isIntersecting);
+          });
         },
         { threshold: 0.02 }
       ).observe(host);
@@ -542,6 +558,32 @@
        visible spread over the square. */
     const phaseOf = (i) => (i * 5) % SLOTS.length;
 
+    /* Which frames are currently clickable.
+
+       The CSS animation carries only opacity, which the compositor can run on
+       its own. Hit-testing still has to follow the same schedule, so each frame
+       is given a class while it is in its visible window. Recomputed four times
+       a second: eleven style writes, against the eleven style-and-layout writes
+       per frame that animating `visibility` used to cause. */
+    const CYCLE_S = 37;
+    const PHASES = [];
+
+    function updateHitWindows() {
+      const now = performance.now() / 1000;
+      for (let i = 0; i < PHASES.length; i += 1) {
+        const ph = PHASES[i];
+        // the keyframes are visible from 12 % to 64 %, fading out by 76 %
+        const t = ((((now - ph.delay) % CYCLE_S) + CYCLE_S) % CYCLE_S) / CYCLE_S;
+        // the keyframes hold opacity above zero from 11 % to 78 %
+        const shown = t >= 0.11 && t <= 0.78;
+        if (shown !== ph.shown) {
+          ph.shown = shown;
+          ph.node.classList.toggle("is-shown", shown);
+        }
+      }
+    }
+    setInterval(updateHitWindows, 250);
+
     SLOTS.forEach((slot, i) => {
       const item = DATA.four[i % DATA.four.length];
       const b = el("button", "vpile__item");
@@ -574,6 +616,11 @@
       b.addEventListener("focus", () => b.classList.add("is-pinned"));
       b.addEventListener("blur", () => b.classList.remove("is-pinned"));
       b.addEventListener("click", () => openWipe(item, b));
+      PHASES.push({
+        node: b,
+        delay: parseFloat(b.style.getPropertyValue("--d")) || 0,
+        shown: false,
+      });
 
       field.appendChild(b);
     });
@@ -757,9 +804,19 @@
       ctx.fill();
     }
 
+    // 30 fps is plenty for drifting stars and halves the work; when the plate
+    // leaves the viewport the loop stops scheduling frames at all
+    const FRAME_MS = 1000 / 30;
+    let lastDraw = 0;
+
     function step(now) {
+      if (!visible) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(step);
-      if (!visible) return;
+      if (now - lastDraw < FRAME_MS) return;
+      lastDraw = now;
 
       const t = now / 1000;
       const dt = last ? Math.min(0.05, t - last) : 0.016;
@@ -816,8 +873,13 @@
       new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
+            const wasVisible = visible;
             visible = entry.isIntersecting;
-            if (visible && !reduce) last = 0;
+            if (visible && !reduce) {
+              last = 0;
+              lastDraw = 0;
+              if (!wasVisible && !raf) raf = requestAnimationFrame(step);
+            }
           });
         },
         { threshold: 0.05 }

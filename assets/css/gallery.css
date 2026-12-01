@@ -161,6 +161,7 @@
   gap: 8px;
   width: max-content;
   will-change: transform;
+  backface-visibility: hidden;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   /* set per row by the script */
@@ -351,9 +352,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #eef2f8;
-  background: rgba(8, 12, 20, 0.62);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 12, 20, 0.8);
   pointer-events: none;
 }
 
@@ -384,10 +383,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(8, 12, 20, 0.7);
+  background: rgba(8, 12, 20, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.26);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .vmtile__play svg {
@@ -559,9 +556,7 @@
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: #eef2f8;
-  background: rgba(8, 12, 20, 0.62);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 12, 20, 0.8);
   white-space: nowrap;
 }
 
@@ -615,24 +610,34 @@
   background: rgba(184, 107, 75, 0.22);
 }
 
+/* Opacity only. `visibility` used to be animated alongside it, but visibility
+   is not a composited property: all eleven frames forced style and layout work
+   on every tick. Keeping the animation to opacity lets the compositor run it,
+   and the hit-test flag is a class that a slow timer sets (below). */
 @keyframes vpile-cycle {
   0%,
   100% {
     opacity: 0;
-    visibility: hidden;
   }
-  11% {
-    opacity: 0.96;
-    visibility: visible;
-  }
+  11%,
   66% {
     opacity: 0.96;
-    visibility: visible;
   }
   78% {
     opacity: 0;
-    visibility: hidden;
   }
+}
+
+/* invisible frames must not swallow clicks; the class follows the same window
+   as the keyframes, on a 250 ms timer instead of every frame */
+.vpile__item {
+  pointer-events: none;
+}
+
+.vpile__item.is-shown,
+.vpile__item:hover,
+.vpile__item.is-pinned {
+  pointer-events: auto;
 }
 
 .vpile__item:hover,
@@ -675,6 +680,10 @@
     radial-gradient(1.3px 1.3px at 58% 38%, rgba(255, 255, 255, 0.6) 0 40%, transparent 60%),
     radial-gradient(1px 1px at 30% 8%, rgba(255, 240, 226, 0.7) 0 40%, transparent 60%),
     radial-gradient(1.2px 1.2px at 92% 40%, rgba(255, 255, 255, 0.55) 0 40%, transparent 60%);
+  /* oversized by one tile in each direction so it can drift without exposing an
+     edge; the drift is a transform, which the compositor handles without a
+     repaint (animating `background-position` repainted the whole plate) */
+  inset: -132px;
   background-size: 132px 132px;
   background-repeat: repeat;
   opacity: 0.42;
@@ -684,14 +693,14 @@
 @keyframes vpile-stars {
   0% {
     opacity: 0.4;
-    background-position: 0 0;
+    transform: translate3d(0, 0, 0);
   }
   50% {
     opacity: 0.85;
   }
   100% {
     opacity: 0.55;
-    background-position: 6px -8px;
+    transform: translate3d(6px, -8px, 0);
   }
 }
 
@@ -745,7 +754,6 @@
   z-index: var(--z, 1);
   transition: transform 0.95s cubic-bezier(0.22, 0.9, 0.24, 1),
     box-shadow 0.95s ease, filter 0.95s ease, border-color 0.95s ease;
-  will-change: transform;
 }
 
 [data-theme="dark"] .vstack__card {
@@ -793,7 +801,6 @@
 .vstack__card.is-front::after {
   content: "";
   position: absolute;
-  inset: 0;
   z-index: 2;
   border-radius: inherit;
   pointer-events: none;
@@ -832,9 +839,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   color: #e6e9f6;
-  background: rgba(20, 16, 40, 0.7);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(20, 16, 40, 0.82);
   pointer-events: none;
 }
 
@@ -1028,9 +1033,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #eef2f8;
-  background: rgba(8, 12, 20, 0.66);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(8, 12, 20, 0.82);
   pointer-events: none;
 }
 
@@ -1068,8 +1071,6 @@
   background: rgba(12, 17, 27, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.55);
   color: #fff;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .wipe__handle svg {
@@ -1279,7 +1280,9 @@
     radial-gradient(52% 52% at 30% 26%, rgba(143, 127, 221, 0.22), transparent 68%),
     radial-gradient(48% 48% at 74% 68%, rgba(226, 160, 124, 0.18), transparent 66%),
     radial-gradient(40% 40% at 52% 92%, rgba(88, 143, 220, 0.14), transparent 70%);
-  filter: blur(26px);
+  /* no `filter: blur()` here: a blurred element that also animates its
+     transform is re-rasterised every frame, which dominated the paint budget.
+     The gradients below are already soft, so the blur was buying very little. */
   animation: vstack-aurora 18s ease-in-out infinite alternate;
   pointer-events: none;
   z-index: 0;
@@ -1340,7 +1343,6 @@
 .vstack__card.is-front::after {
   content: "";
   position: absolute;
-  inset: 0;
   background: linear-gradient(
     104deg,
     transparent 34%,
@@ -1348,19 +1350,32 @@
     rgba(255, 255, 255, 0.02) 55%,
     transparent 66%
   );
-  background-size: 260% 100%;
+  /* a band three times the card's width, slid by transform: the highlight still
+     crosses the card, but nothing is repainted */
+  width: 300%;
+  left: -100%;
+  right: auto;
+  inset-block: 0;
+  background: linear-gradient(
+    104deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.12) 47%,
+    rgba(255, 255, 255, 0.02) 55%,
+    transparent 62%
+  );
   animation: vstack-sheen 7.5s ease-in-out infinite;
   pointer-events: none;
   z-index: 3;
+  will-change: transform;
 }
 
 @keyframes vstack-sheen {
   0% {
-    background-position: 130% 0;
+    transform: translate3d(60%, 0, 0);
   }
   55%,
   100% {
-    background-position: -130% 0;
+    transform: translate3d(-60%, 0, 0);
   }
 }
 
