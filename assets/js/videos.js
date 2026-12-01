@@ -106,7 +106,7 @@
             if (entry.isIntersecting) {
               // an element that wrapped in the marquee arrives back here at once
               cancelDemote(node);
-              if (!POOL.live.has(node)) POOL.waiting.add(node);
+              if (!POOL.live.has(node) && !POOL.suspended) POOL.waiting.add(node);
             } else {
               POOL.waiting.delete(node);
               demote(node);
@@ -131,6 +131,11 @@
 
     const POOL = {
       limit: 12,
+      /* Set while a dialog is open. Every path that would hand out a decoder
+         checks this: the watchdog in particular was refilling the pool 1.4 s
+         after a suspend released it, so nineteen decoders came straight back
+         and the enlarged clip competed with them. */
+      suspended: false,
       live: new Map(), // tile -> video
       waiting: new Set(), // tiles that want a slot
       reduced:
@@ -226,6 +231,7 @@
        stable live set is worth more than an optimally-placed one, because every
        eviction costs a reload and is visible. */
     function rebalance() {
+      if (POOL.suspended) return;
       if (POOL.live.size >= POOL.limit) {
         // drop stale waiters that have left the document
         POOL.waiting.forEach((node) => {
@@ -286,6 +292,12 @@
         if (p && p.catch) p.catch(() => {});
       });
 
+      b.addEventListener("pointerenter", () => {
+        if (window.SBpreload) window.SBpreload(VID + item.v);
+      });
+      b.addEventListener("focus", () => {
+        if (window.SBpreload) window.SBpreload(VID + item.v);
+      });
       b.addEventListener("click", () =>
         openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p, null, null, b)
       );
@@ -304,7 +316,7 @@
     function startWatchdog() {
       if (dogTimer) return;
       dogTimer = setInterval(() => {
-        if (document.hidden) return;
+        if (document.hidden || POOL.suspended) return;
 
         POOL.live.forEach((v, node) => {
           if (!node.isConnected) {
@@ -455,10 +467,12 @@
     /* Published so a dialog can hand the machine over: release every decoder
        while it is open, and refill from what is on screen when it closes. */
     hooks.suspendPool = () => {
+      POOL.suspended = true;
       Array.from(POOL.live.keys()).forEach((n) => release(n));
       POOL.waiting.clear();
     };
     hooks.resumePool = () => {
+      POOL.suspended = false;
       Array.from(document.querySelectorAll(".vmtile")).forEach((n) => POOL.waiting.add(n));
       rebalance();
     };
@@ -549,7 +563,10 @@
         "<i>" + item.k + "</i>" +
         "</span>";
 
-      b.addEventListener("pointerenter", () => b.classList.add("is-pinned"));
+      b.addEventListener("pointerenter", () => {
+        b.classList.add("is-pinned");
+        if (window.SBpreload) window.SBpreload(VID + item.v);
+      });
       b.addEventListener("pointerleave", () => b.classList.remove("is-pinned"));
       b.addEventListener("focus", () => b.classList.add("is-pinned"));
       b.addEventListener("blur", () => b.classList.remove("is-pinned"));
@@ -866,6 +883,9 @@
         armed = true;
       });
 
+      b.addEventListener("pointerenter", () => {
+        if (window.SBpreload) window.SBpreload(VID + item.v);
+      });
       b.addEventListener("focus", () => setFront(i));
       b.addEventListener("click", () => {
         setFront(i);
@@ -1158,6 +1178,7 @@
       [vidA, vidB].forEach((v) => {
         if (v.getAttribute("src") !== src) v.src = src;
       });
+      if (window.SBpreload) window.SBpreload(src);
       const go = () => {
         vidA.play().catch(() => {});
         vidB.play().catch(() => {});
@@ -1193,20 +1214,48 @@
       });
 
       setPos(50);
-      load(list, idx);
+      /* Size the stage *before* any media work, from the constant every pair
+         clip shares. Waiting for metadata here meant the dialog's own opening
+         queued behind two decoder inits, which is what made it feel slow. */
+      const ratio = 832 / 480;
+      dlg.style.setProperty("--wipe-ar", ratio);
+      const zoomLevel = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      const vh = window.innerHeight / zoomLevel;
+      const maxH = Math.min(vh * 0.58, 560);
+      const maxW = Math.min(820, (window.innerWidth / zoomLevel) * 0.86);
+      let h = maxH;
+      let w = h * ratio;
+      if (w > maxW) {
+        w = maxW;
+        h = w / ratio;
+      }
+      stage.style.width = Math.round(w) + "px";
+      stage.style.height = Math.round(h) + "px";
+      dlg.style.width = Math.round(w) + 32 + "px";
 
+      // open first, then fetch: the reader sees the dialog immediately
       const zoom = window.SBzoom;
-      if (zoom) {
-        zoom.open(dlg, source, POS + item.p, () => stage).then(() => {
-          stage.focus({ preventScroll: true });
-        });
-      } else {
+      const started = zoom
+        ? zoom.open(dlg, source, POS + item.p, () => stage)
+        : Promise.resolve();
+      if (!zoom) {
         if (typeof dlg.showModal === "function") dlg.showModal();
         else dlg.setAttribute("open", "");
         document.body.classList.add("no-scroll");
-        stage.focus({ preventScroll: true });
       }
+      startWipeMedia(list, idx);
     };
+
+    /* Fetch after the dialog has painted, not before it. Two rAFs put the work
+       behind a real frame, so the panel and its backdrop appear immediately
+       instead of waiting on two decoder inits. */
+    function startWipeMedia(list, idx) {
+      const begin = () => {
+        load(list, idx);
+        stage.focus({ preventScroll: true });
+      };
+      requestAnimationFrame(() => requestAnimationFrame(begin));
+    }
 
     /* The stage takes the clip's own half-frame ratio, so the picture is never
        letterboxed and never cropped. Hard-coding 832/480 was right for today's
@@ -1227,10 +1276,12 @@
         w = maxW;
         h = w / ratio;
       }
-      stage.style.width = Math.round(w) + "px";
-      stage.style.height = Math.round(h) + "px";
-      // .wdlg__inner has 15 px of side padding; the border adds 1 px each side
-      dlg.style.width = Math.round(w) + 32 + "px";
+      // a correction only: the stage was already sized from the constant
+      if (Math.abs(w - stage.getBoundingClientRect().width) > 2) {
+        stage.style.width = Math.round(w) + "px";
+        stage.style.height = Math.round(h) + "px";
+        dlg.style.width = Math.round(w) + 32 + "px";
+      }
     }
 
     let wipingClosed = false;

@@ -2643,6 +2643,7 @@ dialog.is-morphing::backdrop {
    CSS animations. */
 body.is-modal .vrow__track,
 body.is-modal .vpile::before,
+body.is-modal .vpile__item,
 body.is-modal .vstack::before,
 body.is-modal .vstack::after,
 body.is-modal .vstack__card.is-front::after {
@@ -2651,6 +2652,27 @@ body.is-modal .vstack__card.is-front::after {
 
 body.is-modal .vpile__sky {
   visibility: hidden;
+}
+
+/* The scrim is 90 % opaque, so nothing behind it is legible. Hiding the gallery
+   outright lets the compositor skip the whole subtree instead of painting it
+   into a layer the reader cannot see. Layout is untouched, so closing the dialog
+   does not reflow anything. */
+body.is-modal .vgal {
+  visibility: hidden;
+}
+
+/* Everything outside the dialog stops animating. `animation-play-state` does not
+   inherit, so this targets the children too; the emblem, the wordmark shine and
+   the abstract's connectors were all still repainting behind a scrim nobody can
+   see through, and they are what made playback in region 01 stutter while
+   region 02 (whose section sits far from the hero) was already smooth. */
+body.is-modal .hero,
+body.is-modal .hero *,
+body.is-modal .site-head *,
+body.is-modal main > section:not(.vgal) *,
+body.is-modal .flow__stage * {
+  animation-play-state: paused !important;
 }
 
 /* ---------- toast ---------- */

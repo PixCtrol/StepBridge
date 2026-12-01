@@ -268,6 +268,8 @@
 
     await ghostBetween(posterSrc, from, to);
     dialogEl.classList.remove("is-morphing");
+    const pending = dialogEl.querySelector(".is-pending-play");
+    if (pending && pending._startPlayback) pending._startPlayback();
     // a quick settle so the handover is invisible
     if (media) {
       media.animate(
@@ -375,6 +377,79 @@
   /* fades in only once it can play, and the controls are ours.           */
   /* ------------------------------------------------------------------ */
 
+  /* ------------------------------------------------------------------ */
+  /* hover preloader                                                      */
+  /*                                                                     */
+  /* Clicking a frame used to start with a cold fetch. Hovering it first  */
+  /* costs nothing the reader notices and means the click has data to     */
+  /* paint. Moving a warmed <video> into the player keeps its buffer, so   */
+  /* the first frame is already decoded.                                  */
+  /* ------------------------------------------------------------------ */
+
+  const preload = (function () {
+    const cache = new Map(); // src -> <video>
+    const LIMIT = 4;
+    const warmedAt = new Map();
+
+    // Off-screen but still "visible" to the engine: `display: none` would let
+    // the renderer deprioritise loading.
+    const host = document.createElement("div");
+    host.setAttribute("aria-hidden", "true");
+    host.style.cssText =
+      "position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none";
+    document.addEventListener("DOMContentLoaded", () => document.body.appendChild(host));
+    if (document.body) document.body.appendChild(host);
+
+    function evict() {
+      while (cache.size > LIMIT) {
+        const [key, el] = cache.entries().next().value;
+        cache.delete(key);
+        try {
+          el.pause();
+          el.removeAttribute("src");
+          el.load();
+        } catch (e) {}
+        el.remove();
+      }
+    }
+
+    /** Start fetching `src` if it is not already here or warm. */
+    function warm(src) {
+      if (!src || cache.has(src)) return;
+      // ignore rapid pointer sweeps: only a deliberate hover warms anything
+      const now = Date.now();
+      if (warmedAt.has(src) && now - warmedAt.get(src) < 30000) return;
+      warmedAt.set(src, now);
+
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.setAttribute("playsinline", "");
+      v.setAttribute("aria-hidden", "true");
+      v.src = src;
+      host.appendChild(v);
+      cache.set(src, v);
+      try {
+        v.load();
+      } catch (e) {}
+      evict();
+    }
+
+    /** Take the warmed element out of the cache, or null. */
+    function take(src) {
+      const v = src ? cache.get(src) : null;
+      if (!v) return null;
+      cache.delete(src);
+      return v;
+    }
+
+    return { warm, take, cache };
+  })();
+
+  /** Called by the gallery on hover. */
+  window.SBpreload = (src) => preload.warm(src);
+
   const fmtTime = (t) => {
     if (!isFinite(t) || t < 0) t = 0;
     const m = Math.floor(t / 60);
@@ -431,14 +506,18 @@
       stage.appendChild(cropInner);
     }
 
-    const v = document.createElement("video");
+    /* Reuse the warmed element if the reader hovered first: it already holds
+       decoded data, and moving it keeps that. Otherwise build a fresh one. */
+    const warmed = preload.take(src);
+    const v = warmed || document.createElement("video");
     v.className = "vplay__video";
-    v.src = src;
+    if (!warmed) v.src = src;
     v.muted = true;
     v.loop = true;
     v.playsInline = true;
     v.preload = "auto";
     v.setAttribute("playsinline", "");
+    v.style.cssText = "";
     cropInner.appendChild(v);
 
     /* The stage takes the clip's own aspect once it is known, so nothing is
@@ -454,7 +533,14 @@
       stage.style.setProperty("--arn", String(rw / rh));
       fitDialogTo(stage, rw / rh);
     };
-    v.addEventListener("loadedmetadata", () => setAspect(v.videoWidth, v.videoHeight), { once: true });
+    /* A warmed element may already have its metadata, in which case
+       `loadedmetadata` has fired long ago and a late listener never runs -- the
+       stage then kept the CSS default ratio and the clip played letterboxed
+       inside it. Read the dimensions directly whenever they are already known. */
+    const applyVideoAspect = () => setAspect(v.videoWidth, v.videoHeight);
+    if (v.readyState >= 1 && v.videoWidth) applyVideoAspect();
+    else v.addEventListener("loadedmetadata", applyVideoAspect, { once: true });
+    v.addEventListener("resize", applyVideoAspect);
     if (poster) {
       const probe = new Image();
       probe.onload = () => {
@@ -662,7 +748,23 @@
     });
     poke();
 
-    v.play().catch(() => {});
+    /* Play as soon as there is a frame to show. Only a clip that is still cold
+       waits for the morph, because decoding during the ghost animation is what
+       dropped frames before. Anything already buffered starts immediately --
+       and a safety timer starts it anyway so a slow fetch can never leave the
+       player sitting on the poster. */
+    const startPlaying = () => {
+      wrap.classList.remove("is-pending-play");
+      v.play().catch(() => {});
+    };
+    wrap._startPlayback = startPlaying;
+    if (v.readyState >= 2) {
+      startPlaying();
+    } else {
+      wrap.classList.add("is-pending-play");
+      v.addEventListener("canplay", startPlaying, { once: true });
+      setTimeout(startPlaying, 900);
+    }
     paint();
 
     return wrap;

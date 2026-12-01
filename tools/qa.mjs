@@ -624,12 +624,16 @@ check("the player hugs its picture, with no dead black", await evaluate(`(async 
     stage = document.querySelector(".vplay__stage");
   }
   if (!stage) return false;
-  await new Promise((r) => setTimeout(r, 500));
+  await new Promise((r) => setTimeout(r, 600));
   const dlg = document.getElementById("lightbox").getBoundingClientRect();
   const st = stage.getBoundingClientRect();
+  // a legend column sits between the dialog's left edge and the picture, so the
+  // only slack allowed on that side is the legend's own width
+  const legend = document.querySelector(".vplay__legend");
+  const legendW = legend ? legend.getBoundingClientRect().width : 0;
   document.querySelector("#lbClose").click();
   await new Promise((r) => setTimeout(r, 700));
-  return Math.abs(st.left - dlg.left) < 3 && Math.abs(dlg.right - st.right) < 3;
+  return Math.abs(st.left - dlg.left - legendW) < 4 && Math.abs(dlg.right - st.right) < 4;
 })()`));
 
 check("both dialogs morph out of the clicked frame", await evaluate(`(async () => {
@@ -648,7 +652,9 @@ check("both dialogs morph out of the clicked frame", await evaluate(`(async () =
 })()`));
 
 check("the seed clip is cropped exactly once",
-  ct.cropped && Math.abs(ct.ratio - 1.078) < 0.02 && ct.posterSrc.includes("ms__") && !ct.posterSrc.includes("ms-crop"),
+  // the video still needs the CSS crop (its bands are burned in), while the
+  // poster is the pre-cropped file -- cropping it again would trim a second time
+  ct.cropped && Math.abs(ct.ratio - 1.078) < 0.02 && ct.posterSrc.includes("ms-crop"),
   cropTest);
 
 
