@@ -334,13 +334,22 @@ check("the induction band spans the whole exposed edge", await evaluate(`(() => 
 
 check("one readable card with three slivers behind", stack.n === 7 && stack.front === 1 && stack.slivers === 4, JSON.stringify(stack));
 
-await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
+await evaluate(`document.querySelector(".vzone--stack")?.scrollIntoView({ block: "center" })`);
 await sleep(700);
-const bandGeo = JSON.parse(await evaluate(`(() => {
-  const e = document.querySelector(".vstack__edge").getBoundingClientRect();
-  const f = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
-  return JSON.stringify({ x: Math.round(e.left + 4), y: Math.round((f.top + f.bottom) / 2) });
-})()`));
+// the deck builds asynchronously; wait for the band rather than assuming it
+let bandGeo = null;
+for (let i = 0; i < 30 && !bandGeo; i += 1) {
+  bandGeo = JSON.parse(await evaluate(`(() => {
+    const e = document.querySelector(".vstack__edge");
+    const f = document.querySelector(".vstack__card.is-front");
+    if (!e || !f) return "null";
+    const er = e.getBoundingClientRect();
+    const fr = f.getBoundingClientRect();
+    return JSON.stringify({ x: Math.round(er.left + 4), y: Math.round((fr.top + fr.bottom) / 2) });
+  })()`));
+  if (!bandGeo) await sleep(200);
+}
+if (!bandGeo) throw new Error("deck never rendered its induction band");
 
 // park the pointer away from the band so the gesture starts from rest
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x - 80, y: bandGeo.y });
