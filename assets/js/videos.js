@@ -477,10 +477,12 @@
     }
 
     resize();
+    // paint one frame now, before any observer has decided about visibility, so
+    // the plate is never an empty rectangle (and so a screenshot or a test that
+    // runs before scrolling sees a sky rather than nothing)
+    paintStill();
 
-    if (reduce) {
-      paintStill();
-    } else {
+    if (!reduce) {
       raf = requestAnimationFrame(step);
     }
 
