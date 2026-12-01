@@ -167,6 +167,132 @@
   const lbCaption = $("#lbCaption");
   let lastFocus = null;
 
+  /* ------------------------------------------------------------------ */
+  /* FLIP zoom between a thumbnail and a dialog's picture                 */
+  /*                                                                     */
+  /* The reader clicks a small frame and the picture grows out of exactly */
+  /* that spot; closing reverses it, so the picture is put back rather    */
+  /* than switched off.                                                   */
+  /* ------------------------------------------------------------------ */
+
+  const ZOOM_MS = 460;
+  const EASE_ZOOM = "cubic-bezier(0.16, 1, 0.3, 1)";
+  const prefersStill = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** The rect an element occupies, or null if it is gone or invisible. */
+  function rectOf(node) {
+    if (!node || !node.isConnected) return null;
+    const r = node.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+
+  /**
+   * Build a fixed-position layer holding `src` and morph it between two rects.
+   * The layer is `overflow: hidden` with a cover background, so the picture
+   * fills whatever box it currently occupies and reveals more of itself as it
+   * grows -- which is what makes the thumbnail-to-full-frame change look
+   * continuous rather than like a stretch.
+   */
+  function ghostBetween(src, from, to) {
+    const g = document.createElement("div");
+    g.className = "zoomghost";
+    g.style.left = from.left + "px";
+    g.style.top = from.top + "px";
+    g.style.width = from.width + "px";
+    g.style.height = from.height + "px";
+    if (src) g.style.backgroundImage = `url("${src}")`;
+    document.body.appendChild(g);
+
+    const dx = to.left - from.left;
+    const dy = to.top - from.top;
+    const sx = to.width / from.width;
+    const sy = to.height / from.height;
+
+    const anim = g.animate(
+      [
+        { transform: "translate3d(0,0,0) scale(1,1)" },
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+      ],
+      { duration: ZOOM_MS, easing: EASE_ZOOM, fill: "both" }
+    );
+
+    return anim.finished
+      .catch(() => {})
+      .then(() => {
+        g.remove();
+      });
+  }
+
+  /**
+   * Open a dialog and grow the picture into it.
+   *
+   * `source` is the element that was clicked; `mediaOf` returns the element the
+   * picture should end up filling (the player stage or the wipe stage). The
+   * dialog's chrome is hidden until the morph lands, so the reader never sees
+   * it snap into place.
+   */
+  async function openWithZoom(dialogEl, source, posterSrc, mediaOf) {
+    if (!dialogEl) return;
+    lastFocus = document.activeElement;
+
+    // measure the target before opening: once the dialog is modal, the layout
+    // is final, so read it after showModal but before revealing anything
+    const from = rectOf(source);
+
+    document.body.classList.add("no-scroll");
+    dialogEl.classList.add("is-morphing");
+    if (typeof dialogEl.showModal === "function") {
+      if (!dialogEl.open) dialogEl.showModal();
+    } else {
+      dialogEl.setAttribute("open", "");
+    }
+    dialogEl._zoomSource = from;
+    dialogEl._zoomPoster = posterSrc || null;
+
+    const media = mediaOf ? mediaOf() : null;
+    const to = rectOf(media);
+
+    if (!from || !to || prefersStill()) {
+      dialogEl.classList.remove("is-morphing");
+      return;
+    }
+
+    await ghostBetween(posterSrc, from, to);
+    dialogEl.classList.remove("is-morphing");
+    // a quick settle so the handover is invisible
+    if (media) {
+      media.animate(
+        [{ opacity: 0.6 }, { opacity: 1 }],
+        { duration: 200, easing: "ease-out" }
+      );
+    }
+  }
+
+  /** Reverse: shrink the picture back to where it came from, then close. */
+  async function closeWithZoom(dialogEl, mediaOf) {
+    if (!dialogEl) return;
+
+    const media = mediaOf ? mediaOf() : null;
+    const from = rectOf(media);
+    const to = dialogEl._zoomSource;
+    const poster = dialogEl._zoomPoster;
+
+    if (!from || !to || prefersStill()) {
+      if (typeof dialogEl.close === "function" && dialogEl.open) dialogEl.close();
+      else dialogEl.removeAttribute("open");
+      return;
+    }
+
+    dialogEl.classList.add("is-morphing");
+    await ghostBetween(poster, from, to);
+
+    if (typeof dialogEl.close === "function" && dialogEl.open) dialogEl.close();
+    else dialogEl.removeAttribute("open");
+    dialogEl.classList.remove("is-morphing");
+  }
+
   function openDialog() {
     if (!dialog) return;
     lastFocus = document.activeElement;
@@ -179,11 +305,13 @@
     $("#lbClose")?.focus();
   }
 
-  function closeDialog() {
-    if (!dialog) return;
-    if (typeof dialog.close === "function" && dialog.open) dialog.close();
-    else dialog.removeAttribute("open");
+  function finishClose() {
     document.body.classList.remove("no-scroll");
+    /* The close is asynchronous now (it plays a shrink first). If the reader
+       opens another item while that is still running, this would wipe the
+       *new* player -- so leave the dialog alone if something has reopened it. */
+    if (dialog.open) return;
+    dialog.classList.remove("is-fit");
     // stop and release any playing media
     $$("video", lbMedia).forEach((v) => {
       v.pause();
@@ -191,8 +319,25 @@
       v.load();
     });
     lbMedia.innerHTML = "";
-    lbMedia.innerHTML = "";
     lastFocus?.focus?.();
+  }
+
+  /* Closing reverses the growth: the picture is put back where it came from
+     before the dialog is removed, so it reads as the frame returning rather
+     than a panel switching off. */
+  let closing = false;
+  function closeDialog() {
+    if (!dialog || closing) return;
+    const player = lbMedia.querySelector(".vplay");
+    if (!player || prefersStill()) {
+      finishClose();
+      return;
+    }
+    closing = true;
+    closeWithZoom(dialog, () => player.querySelector(".vplay__stage")).then(() => {
+      closing = false;
+      finishClose();
+    });
   }
 
   function openImage(src, title, sub, caption) {
@@ -224,7 +369,7 @@
     return m + ":" + String(s2).padStart(2, "0");
   };
 
-  function buildPlayer(src, poster, crop) {
+  function buildPlayer(src, poster, crop, legendRows) {
     const ICON = {
       play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>',
       pause:
@@ -293,6 +438,7 @@
       const rh = crop ? h * (crop.y1 - crop.y0) : h;
       stage.style.setProperty("--ar", rw + " / " + rh);
       stage.style.setProperty("--arn", String(rw / rh));
+      fitDialogTo(stage, rw / rh);
     };
     v.addEventListener("loadedmetadata", () => setAspect(v.videoWidth, v.videoHeight), { once: true });
     if (poster) {
@@ -301,6 +447,26 @@
         if (!v.videoWidth) setAspect(probe.naturalWidth, probe.naturalHeight);
       };
       probe.src = poster;
+    }
+
+    /* Row labels for a cropped grid. The clip still has the method names baked
+       into its left band, but that band is trimmed here, so the reader would be
+       looking at eight anonymous rows. Drawn over the stage instead, at exactly
+       one eighth of its height each, so they line up with the grid. */
+    let legend = null;
+    if (legendRows && legendRows.length) {
+      legend = document.createElement("div");
+      legend.className = "vplay__legend";
+      legend.setAttribute("aria-hidden", "true");
+      legendRows.forEach((label, i) => {
+        const row = document.createElement("span");
+        row.className = "vplay__legend-row";
+        row.textContent = label;
+        row.style.top = (i / legendRows.length) * 100 + "%";
+        row.style.height = 100 / legendRows.length + "%";
+        legend.appendChild(row);
+      });
+      stage.appendChild(legend);
     }
 
     const busy = document.createElement("div");
@@ -463,7 +629,7 @@
       clearTimeout(hideTimer);
       hideTimer = setTimeout(() => {
         if (!v.paused) wrap.classList.remove("is-awake");
-      }, 2200);
+      }, 3200);
     };
     wrap.addEventListener("pointermove", poke);
     wrap.addEventListener("pointerleave", poke);
@@ -479,14 +645,42 @@
     return wrap;
   }
 
-  function openVideo(src, title, sub, caption, poster, crop) {
+  /* The stage is capped by the viewport height, so its width follows from the
+     aspect ratio. Setting that width here (instead of letting CSS guess) is what
+     lets the dialog shrink-wrap it -- and that is what removes the black bars. */
+  function fitDialogTo(stage, ratio) {
+    const host = stage.closest("dialog");
+    if (!host || !ratio) return;
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const vh = window.innerHeight / zoom;
+    const maxStage = Math.min(vh * 0.62, 640);
+    const maxWidth = (window.innerWidth / zoom) * 0.9;
+    let h = maxStage;
+    let w = h * ratio;
+    if (w > maxWidth) {
+      w = maxWidth;
+      h = w / ratio;
+    }
+    stage.style.width = Math.round(w) + "px";
+    stage.style.height = Math.round(h) + "px";
+    stage.style.maxHeight = "none";
+    host.classList.add("is-fit");
+    /* Give the dialog the stage's width outright. `fit-content` is not enough:
+       the caption paragraph is longer than the stage, so the dialog would grow
+       to fit the text and leave dead black beside the picture. */
+    host.style.width = Math.round(w) + "px";
+  }
+
+  function openVideo(src, title, sub, caption, poster, crop, legendRows, source) {
     lbTitle.textContent = title || "Video";
     lbSub.textContent = sub || "";
     lbCaption.textContent =
       caption || "Left: baseline two-step student. Right: the same student with StepBridge.";
     lbMedia.innerHTML = "";
-    lbMedia.appendChild(buildPlayer(src, poster, crop));
-    openDialog();
+    const player = buildPlayer(src, poster, crop, legendRows);
+    lbMedia.appendChild(player);
+    const mediaOf = () => player.querySelector(".vplay__stage");
+    openWithZoom(dialog, source, poster, mediaOf);
   }
 
   $("#lbClose")?.addEventListener("click", closeDialog);
@@ -526,6 +720,8 @@
 
   /* expose the video lightbox for the cinema carousel */
   window.SBopenVideo = openVideo;
+  // the gallery's wipe dialog reuses the same morph, so both regions move alike
+  window.SBzoom = { open: openWithZoom, close: closeWithZoom, still: prefersStill };
 
   /* ------------------ abstract ⇄ flowchart cross-links --------------- */
   const refMarks = $$(".ref-mark");

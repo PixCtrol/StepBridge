@@ -40,6 +40,20 @@
 
   const CAPTION_PAIR =
     "Left: the base student at its own step count. Right: the same student after StepBridge, at two steps.";
+
+  /* The eight rows of every multi-seed figure, top to bottom. The clip has these
+     baked into its left band, but the player crops that band off, so the legend
+     is drawn by the page instead. */
+  const SEED_ROWS = [
+    "SMD",
+    "DMD",
+    "DMD2",
+    "rCM",
+    "AnyFlow",
+    "SB SMD",
+    "SB DMD",
+    "SB DMD2",
+  ];
   const CAPTION_SEED =
     "Rows top to bottom: SMD, DMD, DMD2, rCM, AnyFlow, StepBridge-SMD, StepBridge-DMD, StepBridge-DMD2. Columns are five seeds.";
 
@@ -50,9 +64,9 @@
      trim twice and cut a row of the grid. */
   const SEED_CROP = { x0: 190 / 1638, y0: 52 / 1394, x1: 1, y1: 1 };
 
-  function openLightbox(src, title, sub, caption, poster, crop) {
+  function openLightbox(src, title, sub, caption, poster, crop, legendRows, source) {
     if (typeof window.SBopenVideo === "function") {
-      window.SBopenVideo(src, title, sub, caption, poster, crop);
+      window.SBopenVideo(src, title, sub, caption, poster, crop, legendRows, source);
     }
   }
 
@@ -235,7 +249,7 @@
       v.addEventListener("emptied", () => b.classList.remove("is-video"));
 
       b.addEventListener("click", () =>
-        openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p)
+        openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p, null, null, b)
       );
       return b;
     }
@@ -428,7 +442,7 @@
       b.addEventListener("pointerleave", () => b.classList.remove("is-pinned"));
       b.addEventListener("focus", () => b.classList.add("is-pinned"));
       b.addEventListener("blur", () => b.classList.remove("is-pinned"));
-      b.addEventListener("click", () => openWipe(item));
+      b.addEventListener("click", () => openWipe(item, b));
 
       field.appendChild(b);
     });
@@ -750,7 +764,9 @@
           "8 methods \u00d7 5 seeds",
           CAPTION_SEED,
           POS + item.p,
-          SEED_CROP
+          SEED_CROP,
+          SEED_ROWS,
+          b
         );
       });
 
@@ -992,11 +1008,15 @@
 
       titleEl.textContent = item.t;
       subEl.textContent = item.m + " \u00b7 " + item.k + " \u00b7 4-step reference vs. 2-step StepBridge";
+      fitWipeStage();
+      // videoWidth is 0 until metadata lands, so the first call is a no-op;
+      // size the stage again the moment the clip reports its dimensions
+      vidA.addEventListener("loadedmetadata", fitWipeStage, { once: true });
 
       Array.from(strip.children).forEach((c, k) => c.classList.toggle("is-active", k === state.index));
     }
 
-    wipeApi.open = function (item) {
+    wipeApi.open = function (item, source) {
       const list = familyOf(item);
       const idx = Math.max(0, list.findIndex((x) => x.v === item.v));
 
@@ -1013,17 +1033,61 @@
       setPos(50);
       load(list, idx);
 
-      if (typeof dlg.showModal === "function") dlg.showModal();
-      else dlg.setAttribute("open", "");
-      document.body.classList.add("no-scroll");
-      stage.focus({ preventScroll: true });
+      const zoom = window.SBzoom;
+      if (zoom) {
+        zoom.open(dlg, source, POS + item.p, () => stage).then(() => {
+          stage.focus({ preventScroll: true });
+        });
+      } else {
+        if (typeof dlg.showModal === "function") dlg.showModal();
+        else dlg.setAttribute("open", "");
+        document.body.classList.add("no-scroll");
+        stage.focus({ preventScroll: true });
+      }
     };
 
+    /* The stage takes the clip's own half-frame ratio, so the picture is never
+       letterboxed and never cropped. Hard-coding 832/480 was right for today's
+       files and silently wrong for any other. */
+    function fitWipeStage() {
+      const v = stage.querySelector(".wipe__layer--a video");
+      if (!v || !v.videoWidth) return;
+      const ratio = v.videoWidth / 2 / v.videoHeight;
+      dlg.style.setProperty("--wipe-ar", ratio);
+      const host = dlg.getBoundingClientRect();
+      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      const vh = window.innerHeight / zoom;
+      const maxH = Math.min(vh * 0.58, 560);
+      const maxW = Math.min(820, (window.innerWidth / zoom) * 0.86);
+      let h = maxH;
+      let w = h * ratio;
+      if (w > maxW) {
+        w = maxW;
+        h = w / ratio;
+      }
+      stage.style.width = Math.round(w) + "px";
+      stage.style.height = Math.round(h) + "px";
+      // .wdlg__inner has 15 px of side padding; the border adds 1 px each side
+      dlg.style.width = Math.round(w) + 32 + "px";
+    }
+
+    let wipingClosed = false;
     function close() {
-      vidA.pause();
-      vidB.pause();
-      dlg.close();
-      document.body.classList.remove("no-scroll");
+      if (wipingClosed) return;
+      const zoom = window.SBzoom;
+      const finish = () => {
+        wipingClosed = false;
+        vidA.pause();
+        vidB.pause();
+        dlg.close();
+        document.body.classList.remove("no-scroll");
+      };
+      if (zoom && !zoom.still()) {
+        wipingClosed = true;
+        zoom.close(dlg, () => stage).then(finish);
+      } else {
+        finish();
+      }
     }
 
     document.getElementById("wipeClose").addEventListener("click", close);
@@ -1079,7 +1143,7 @@
     });
   }
 
-  function openWipe(item) {
-    wipeApi.open(item);
+  function openWipe(item, source) {
+    wipeApi.open(item, source);
   }
 })();

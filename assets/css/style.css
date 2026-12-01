@@ -2225,6 +2225,41 @@ table.data tr.group-start td {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* ---------- the morph ghost ---------- */
+
+/* While a dialog grows out of a thumbnail (or shrinks back into it) this layer
+   carries the picture. It is the only thing that moves: the dialog is already
+   laid out behind it, so its header, controls and caption never warp. */
+.zoomghost {
+  position: fixed;
+  z-index: 100000;
+  border-radius: 10px;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #070b12;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.9);
+  will-change: transform;
+}
+
+/* the dialog's contents stay invisible until the ghost has landed */
+dialog.is-morphing .lightbox__body,
+dialog.is-morphing .wdlg__inner {
+  opacity: 0;
+}
+
+dialog.is-morphing {
+  /* nothing of the panel itself may show through the morph */
+  background: transparent;
+  box-shadow: none;
+}
+
+dialog.is-morphing::backdrop {
+  animation: none;
+}
+
 /* ---------- video player ---------- */
 
 .vplay {
@@ -2526,6 +2561,63 @@ table.data tr.group-start td {
     gap: 8px;
     padding: 8px 10px 9px;
   }
+}
+
+/* row labels for a cropped grid, drawn over the stage */
+.vplay__legend {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: clamp(62px, 7.4%, 84px);
+  pointer-events: none;
+  /* a stronger scrim than looks necessary at first: the legend sits over
+     photographs, and several of these grids are almost white at the left edge */
+  background: linear-gradient(
+    to right,
+    rgba(5, 8, 14, 0.94) 0%,
+    rgba(5, 8, 14, 0.86) 46%,
+    rgba(5, 8, 14, 0.5) 72%,
+    rgba(5, 8, 14, 0) 100%
+  );
+}
+
+.vplay__legend-row {
+  position: absolute;
+  left: 0;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-align: right;
+  color: #e2e9f4;
+  font-weight: 500;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+/* a dialog that shrink-wraps its player, so no dead black shows at the sides */
+.lightbox.is-fit {
+  width: fit-content;
+  max-width: calc(100vw / var(--ui-zoom) - 24px);
+}
+
+.lightbox.is-fit .lightbox__media {
+  padding: 0;
+  overflow: hidden;
+}
+
+.lightbox.is-fit .vplay {
+  width: 100%;
+}
+
+.lightbox.is-fit .vplay__stage {
+  margin-inline: 0;
 }
 
 /* ---------- toast ---------- */

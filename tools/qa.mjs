@@ -401,8 +401,13 @@ const wipeDrag = await evaluate(`(async () => {
   const sameSrc = a.getAttribute("src") && a.getAttribute("src") === b.getAttribute("src");
   const thumbs = document.querySelectorAll("#wipeStrip .wthumb").length;
   document.getElementById("wipeClose").click();
-  await new Promise((res) => setTimeout(res, 300));
-  return { opened, before, after, sameSrc, thumbs, closed: dlg.open === false };
+  // closing plays the shrink first, so wait for the dialog to actually go
+  let closed = false;
+  for (let i = 0; i < 20 && !closed; i += 1) {
+    await new Promise((res) => setTimeout(res, 120));
+    closed = dlg.open === false;
+  }
+  return { opened, before, after, sameSrc, thumbs, closed };
 })()`);
 check("wipe opens, drags, and closes",
   wipeDrag.opened && wipeDrag.before !== wipeDrag.after && wipeDrag.sameSrc === true && wipeDrag.thumbs > 0 && wipeDrag.closed,
@@ -498,20 +503,93 @@ check("the poster fades into the video", fadeState.after === true && fadeState.p
 // a cropped clip is trimmed exactly once, and reports the cropped ratio
 const cropTest = await evaluate(`(async () => {
   document.querySelector(".vzone--stack").scrollIntoView({ block: "center" });
+  // the previous close plays a 460 ms shrink; let it finish before clicking, or
+  // the two animations hand the dialog back and forth
+  await new Promise((r) => setTimeout(r, 1000));
+  let el = null;
+  for (let attempt = 0; attempt < 3 && !el; attempt += 1) {
+    const card = document.querySelector(".vstack__card.is-front");
+    if (!card) break;
+    card.click();
+    for (let i = 0; i < 12 && !el; i += 1) {
+      await new Promise((r) => setTimeout(r, 200));
+      el = document.querySelector(".vplay__stage");
+    }
+  }
+  if (!el) return "null";
   await new Promise((r) => setTimeout(r, 400));
-  document.querySelector(".vstack__card.is-front").click();
-  await new Promise((r) => setTimeout(r, 900));
-  const stage = document.querySelector(".vplay__stage").getBoundingClientRect();
+  const stage = el.getBoundingClientRect();
   const poster = document.querySelector(".vplay__poster");
   const crop = document.querySelector(".vplay__crop");
   document.querySelector("#lbClose").click();
+  await new Promise((r) => setTimeout(r, 800));
   return JSON.stringify({
     cropped: !!crop,
     ratio: +(stage.width / stage.height).toFixed(3),
     posterSrc: poster ? poster.getAttribute("src") : "",
   });
 })()`);
+if (cropTest === "null") throw new Error("the seed player never mounted");
 const ct = JSON.parse(cropTest);
+const legendState = JSON.parse(await evaluate(`(async () => {
+  document.querySelector(".vzone--stack").scrollIntoView({ block: "center" });
+  await new Promise((r) => setTimeout(r, 500));
+  document.querySelector(".vstack__card.is-front").click();
+  let rows = [];
+  for (let i = 0; i < 30 && rows.length === 0; i += 1) {
+    await new Promise((r) => setTimeout(r, 200));
+    rows = [...document.querySelectorAll(".vplay__legend-row")];
+  }
+  const stage = document.querySelector(".vplay__stage");
+  let aligned = false;
+  if (stage && rows.length === 8) {
+    const sr = stage.getBoundingClientRect();
+    aligned = rows.every((r, k) => {
+      const rr = r.getBoundingClientRect();
+      return Math.abs((rr.top + rr.height / 2) - (sr.top + (sr.height / 8) * (k + 0.5))) < 6;
+    });
+  }
+  document.querySelector("#lbClose").click();
+  await new Promise((r) => setTimeout(r, 700));
+  return JSON.stringify({ n: rows.length, aligned, first: rows[0] ? rows[0].textContent : "" });
+})()`));
+check("the seed player labels all eight rows",
+  legendState.n === 8 && legendState.first === "SMD" && legendState.aligned === true,
+  JSON.stringify(legendState));
+
+check("the player hugs its picture, with no dead black", await evaluate(`(async () => {
+  document.querySelector(".vzone--stack").scrollIntoView({ block: "center" });
+  await new Promise((r) => setTimeout(r, 500));
+  document.querySelector(".vstack__card.is-front").click();
+  let stage = null;
+  for (let i = 0; i < 30 && !stage; i += 1) {
+    await new Promise((r) => setTimeout(r, 200));
+    stage = document.querySelector(".vplay__stage");
+  }
+  if (!stage) return false;
+  await new Promise((r) => setTimeout(r, 500));
+  const dlg = document.getElementById("lightbox").getBoundingClientRect();
+  const st = stage.getBoundingClientRect();
+  document.querySelector("#lbClose").click();
+  await new Promise((r) => setTimeout(r, 700));
+  return Math.abs(st.left - dlg.left) < 3 && Math.abs(dlg.right - st.right) < 3;
+})()`));
+
+check("both dialogs morph out of the clicked frame", await evaluate(`(async () => {
+  document.querySelector(".vzone--stack").scrollIntoView({ block: "center" });
+  await new Promise((r) => setTimeout(r, 500));
+  document.querySelector(".vstack__card.is-front").click();
+  await new Promise((r) => setTimeout(r, 160));
+  const opening = !!document.querySelector(".zoomghost");
+  await new Promise((r) => setTimeout(r, 1100));
+  const gone = !document.querySelector(".zoomghost");
+  document.querySelector("#lbClose").click();
+  await new Promise((r) => setTimeout(r, 160));
+  const closing = !!document.querySelector(".zoomghost");
+  await new Promise((r) => setTimeout(r, 1100));
+  return opening && gone && closing;
+})()`));
+
 check("the seed clip is cropped exactly once",
   ct.cropped && Math.abs(ct.ratio - 1.078) < 0.02 && ct.posterSrc.includes("ms__") && !ct.posterSrc.includes("ms-crop"),
   cropTest);
