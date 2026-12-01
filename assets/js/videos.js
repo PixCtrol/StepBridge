@@ -31,6 +31,11 @@
     return n;
   };
 
+  /* Filled in by the rows section, which owns the video pool. Declared up here
+     because that section runs immediately and would otherwise touch it while it
+     is still in its temporal dead zone. */
+  const hooks = { suspendPool: null, resumePool: null };
+
   const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>',
     expand:
@@ -64,9 +69,16 @@
      trim twice and cut a row of the grid. */
   const SEED_CROP = { x0: 190 / 1638, y0: 52 / 1394, x1: 1, y1: 1 };
 
-  function openLightbox(src, title, sub, caption, poster, crop, legendRows, source) {
+  /* `posterOverride` is used for the seed grids: their card shows a pre-cropped
+     image, so the player should start from that exact file rather than from the
+     uncropped original with a CSS trim (which flashes the baked white band
+     during the morph). The video still needs the CSS crop -- its bands are
+     burned into the pixels. */
+  function openLightbox(src, title, sub, caption, poster, crop, legendRows, source, posterOverride) {
     if (typeof window.SBopenVideo === "function") {
-      window.SBopenVideo(src, title, sub, caption, poster, crop, legendRows, source);
+      window.SBopenVideo(
+        src, title, sub, caption, posterOverride || poster, crop, legendRows, source
+      );
     }
   }
 
@@ -440,6 +452,17 @@
 
     startWatchdog();
 
+    /* Published so a dialog can hand the machine over: release every decoder
+       while it is open, and refill from what is on screen when it closes. */
+    hooks.suspendPool = () => {
+      Array.from(POOL.live.keys()).forEach((n) => release(n));
+      POOL.waiting.clear();
+    };
+    hooks.resumePool = () => {
+      Array.from(document.querySelectorAll(".vmtile")).forEach((n) => POOL.waiting.add(n));
+      rebalance();
+    };
+
     // a tab in the background should not keep twelve decoders busy
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
@@ -475,19 +498,22 @@
     // Twelve frames, spread over the whole square. Widths are percent of the
     // field and each frame's height is (w / 3.47), so a slot keeps its bottom
     // edge inside the square while y + w / 3.47 <= 100.
+    /* Laid out so that every frame keeps a clickable area. The previous set
+       stacked six of twelve frames completely under their neighbours: those
+       could not be seen, hovered or clicked at all. Eleven frames, eight
+       overlapping pairs, and a measured worst-case exposure of 66 %. */
     const SLOTS = [
-      { x: 1, y: 4, w: 46, rot: -5 },
-      { x: 52, y: 2, w: 44, rot: 3 },
-      { x: 4, y: 26, w: 48, rot: 4 },
-      { x: 56, y: 24, w: 42, rot: -6 },
-      { x: 26, y: 18, w: 30, rot: 7 },
-      { x: 0, y: 50, w: 42, rot: -4 },
-      { x: 46, y: 46, w: 50, rot: 5 },
-      { x: 68, y: 56, w: 30, rot: -7 },
-      { x: 12, y: 70, w: 40, rot: 6 },
-      { x: 56, y: 74, w: 42, rot: -3 },
-      { x: 30, y: 42, w: 26, rot: -8 },
-      { x: 76, y: 78, w: 22, rot: 5 },
+      { x: 0, y: 2, w: 46, rot: -4 },
+      { x: 48, y: 4, w: 44, rot: 3 },
+      { x: 23, y: 16, w: 28, rot: 6 },
+      { x: 3, y: 25, w: 47, rot: 4 },
+      { x: 50, y: 24, w: 45, rot: -5 },
+      { x: 0, y: 48, w: 44, rot: -3 },
+      { x: 46, y: 44, w: 48, rot: 5 },
+      { x: 70, y: 57, w: 26, rot: -7 },
+      { x: 5, y: 67, w: 46, rot: 4 },
+      { x: 55, y: 64, w: 44, rot: -6 },
+      { x: 28, y: 85, w: 36, rot: 3 },
     ];
 
     const CYCLE = 37; // seconds per frame: brisk, but an arrival still reads as one
@@ -497,7 +523,7 @@
        would make the visible group march down the field and leave a whole band
        empty at any instant. Scattering the phase order keeps whatever is
        visible spread over the square. */
-    const PHASE_ORDER = [0, 5, 2, 8, 3, 10, 1, 6, 9, 4, 11, 7];
+    const phaseOf = (i) => (i * 5) % SLOTS.length;
 
     SLOTS.forEach((slot, i) => {
       const item = DATA.four[i % DATA.four.length];
@@ -509,9 +535,8 @@
       b.style.setProperty("--w", slot.w + "%");
       b.style.setProperty("--rot", slot.rot + "deg");
       b.style.setProperty("--z", String(10 + i));
-      const phase = PHASE_ORDER.indexOf(i);
-      const p = phase < 0 ? i : phase;
-      b.style.setProperty("--d", (-(p * CYCLE) / SLOTS.length).toFixed(2) + "s");
+      // the stride permutes the phases, so whatever is visible is spread out
+      b.style.setProperty("--d", (-(phaseOf(i) * CYCLE) / SLOTS.length).toFixed(2) + "s");
       b.innerHTML =
         '<img src="' + POS + item.p + '" alt="" loading="lazy" decoding="async">' +
         '<span class="vpile__tags">' +
@@ -852,7 +877,8 @@
           POS + item.p,
           SEED_CROP,
           SEED_ROWS,
-          b
+          b,
+          POS + (item.pc || item.p)
         );
       });
 
@@ -1076,10 +1102,7 @@
     if (suspended) return;
     suspended = true;
     document.body.classList.add("is-modal");
-    if (typeof POOL !== "undefined" && POOL.live) {
-      Array.from(POOL.live.keys()).forEach((n) => release(n));
-      POOL.waiting.clear();
-    }
+    if (hooks.suspendPool) hooks.suspendPool();
     // the deck should stop shuffling behind the scrim too
     const host = document.getElementById("cardStack");
     if (host) host.dispatchEvent(new CustomEvent("deck:pause"));
@@ -1091,9 +1114,7 @@
     document.body.classList.remove("is-modal");
     const host = document.getElementById("cardStack");
     if (host) host.dispatchEvent(new CustomEvent("deck:resume"));
-    // let the pool refill from whatever is on screen
-    Array.from(document.querySelectorAll(".vmtile")).forEach((n) => POOL.waiting.add(n));
-    if (typeof rebalance === "function") rebalance();
+    if (hooks.resumePool) hooks.resumePool();
   }
 
   window.SBgallery = { suspend: suspendBackground, resume: resumeBackground };

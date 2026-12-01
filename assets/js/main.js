@@ -202,6 +202,11 @@
     g.style.top = from.top + "px";
     g.style.width = from.width + "px";
     g.style.height = from.height + "px";
+    /* Top-left origin makes the mapping exact: scaling about the top-left keeps
+       that corner fixed, so translating by the difference of the two top-lefts
+       lands the ghost precisely on the target box. With the default centre
+       origin the scale moved the box as well and the result drifted. */
+    g.style.transformOrigin = "top left";
     if (src) g.style.backgroundImage = `url("${src}")`;
     document.body.appendChild(g);
 
@@ -249,6 +254,7 @@
     } else {
       dialogEl.setAttribute("open", "");
     }
+    dialogEl._zoomSourceEl = source && source.isConnected ? source : null;
     dialogEl._zoomSource = from;
     dialogEl._zoomPoster = posterSrc || null;
 
@@ -277,7 +283,11 @@
 
     const media = mediaOf ? mediaOf() : null;
     const from = rectOf(media);
-    const to = dialogEl._zoomSource;
+    /* Prefer a live measurement of the element that was clicked: the deck
+       rotates on its own, so a rect captured at open time can point at a place
+       the card no longer occupies. Fall back to that rect for a frame that has
+       since faded out (the pile cycles). */
+    const to = rectOf(dialogEl._zoomSourceEl) || dialogEl._zoomSource;
     const poster = dialogEl._zoomPoster;
 
     if (!from || !to || prefersStill()) {
@@ -392,9 +402,19 @@
     const stage = document.createElement("div");
     stage.className = "vplay__stage";
 
-    /* Poster first, so the click has an immediate answer. The crop wrapper is
-       what trims a clip's baked bands: the poster and the video are scaled and
-       offset by the same amounts, so the two always agree. */
+    /* The poster sits directly on the stage: callers pass a file that is already
+       the right shape, so trimming it again would flash a white edge while the
+       morph runs. Only the video needs the crop wrapper, because the bands are
+       burned into its pixels. */
+    if (poster) {
+      const img = document.createElement("img");
+      img.className = "vplay__poster";
+      img.src = poster;
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      stage.appendChild(img);
+    }
+
     let cropInner = stage;
     if (crop) {
       cropInner = document.createElement("div");
@@ -409,15 +429,6 @@
       cropInner.style.setProperty("--mx", String(crop.x0 / vw));
       cropInner.style.setProperty("--my", String(crop.y0 / vh));
       stage.appendChild(cropInner);
-    }
-
-    if (poster) {
-      const img = document.createElement("img");
-      img.className = "vplay__poster";
-      img.src = poster;
-      img.alt = "";
-      img.setAttribute("aria-hidden", "true");
-      cropInner.appendChild(img);
     }
 
     const v = document.createElement("video");
