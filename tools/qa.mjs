@@ -142,12 +142,18 @@ check("pile frames cycle on staggered phases",
 check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
 check("pile sits on a decorated plate",
   (await evaluate("!!document.querySelector('.vframe') && document.querySelectorAll('.vframe__corner').length")) === 4);
-check("the two lower zones match in width, top and height",
+/* Compare offsets inside each zone's own column, not viewport tops: this runs
+   before the section is scrolled into view, so absolute tops are not
+   comparable. The pair aligns when the plate and the front card start at the
+   same offset within their columns. */
+check("the two lower zones match in width and start together",
   await evaluate(`(() => {
+    const col1 = document.querySelector(".vzone--pile").getBoundingClientRect();
+    const col2 = document.querySelector(".vzone--stack").getBoundingClientRect();
     const f = document.querySelector(".vframe").getBoundingClientRect();
     const c = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
     return Math.abs(f.width - c.width) < 16 &&
-           Math.abs(f.top - c.top) < 2 &&
+           Math.abs((f.top - col1.top) - (c.top - col2.top)) < 2 &&
            Math.abs(f.height - c.height) < 60;
   })()`));
 check("the framed plate is square", await evaluate(`(() => {
