@@ -102,6 +102,14 @@ await sleep(1200);
 const brokenImgs = await evaluate(`JSON.stringify([...document.images]
   .filter((i) => i.complete && i.naturalWidth === 0)
   .map((i) => i.getAttribute("src")))`);
+// Stale cache is the failure mode that looks like "it works for me": a browser
+// holding an old gallery.css renders the new markup with old rules and whole
+// sections come out blank. The hashes must match the files on disk.
+const stamp = await evaluate(`JSON.stringify([...document.querySelectorAll('link[href*="assets/css"],script[src*="assets/js"]')].map((n) => n.getAttribute("href") || n.getAttribute("src")))`);
+const stamped = JSON.parse(stamp);
+const missingVersion = stamped.filter((u) => !/\?v=[0-9a-f]{8}$/.test(u));
+check("every local css/js reference is content-stamped", missingVersion.length === 0, JSON.stringify(missingVersion));
+
 check("no broken images", JSON.parse(brokenImgs).length === 0, brokenImgs);
 check("fonts ready", await evaluate("document.fonts.status === 'loaded'"));
 

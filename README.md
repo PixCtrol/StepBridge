@@ -474,6 +474,12 @@ white and left the light body text unreadable.
   a raw image.
 - **Both 3D canvases** use palette-independent colours, so switching themes
   needs no re-render logic.
+- **Every local CSS/JS reference carries a content hash** (`style.css?v=69c658e5`).
+  Run `python tools/stamp_assets.py` before pushing; `--check` exits non-zero if
+  anything is stale. This is not cosmetic: a browser holding an old
+  `gallery.css` will render new markup with old rules, and whole sections come
+  out blank while the page looks fine on a fresh profile (and to the QA harness,
+  which always starts from an empty cache).
 - **Default scale is 1.0.** A single knob, `--ui-zoom` in `style.css`, drives a
   CSS `zoom` on `<html>`; it exists so a projector or a large display can shrink
   the whole document without touching a single rule. Change that one value to
