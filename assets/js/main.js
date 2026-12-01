@@ -242,6 +242,7 @@
     const from = rectOf(source);
 
     document.body.classList.add("no-scroll");
+    if (window.SBgallery) window.SBgallery.suspend();
     dialogEl.classList.add("is-morphing");
     if (typeof dialogEl.showModal === "function") {
       if (!dialogEl.open) dialogEl.showModal();
@@ -282,6 +283,7 @@
     if (!from || !to || prefersStill()) {
       if (typeof dialogEl.close === "function" && dialogEl.open) dialogEl.close();
       else dialogEl.removeAttribute("open");
+      if (window.SBgallery) window.SBgallery.resume();
       return;
     }
 
@@ -307,6 +309,7 @@
 
   function finishClose() {
     document.body.classList.remove("no-scroll");
+    if (window.SBgallery) window.SBgallery.resume();
     /* The close is asynchronous now (it plays a shrink first). If the reader
        opens another item while that is still running, this would wipe the
        *new* player -- so leave the dialog alone if something has reopened it. */

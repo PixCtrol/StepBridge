@@ -2620,6 +2620,23 @@ dialog.is-morphing::backdrop {
   margin-inline: 0;
 }
 
+/* ---------- frozen background while a modal is open ---------- */
+
+/* Nobody can see the gallery through a modal, so nothing in it should be
+   costing a frame. The video pool is released from JS; these rules stop the
+   CSS animations. */
+body.is-modal .vrow__track,
+body.is-modal .vpile::before,
+body.is-modal .vstack::before,
+body.is-modal .vstack::after,
+body.is-modal .vstack__card.is-front::after {
+  animation-play-state: paused !important;
+}
+
+body.is-modal .vpile__sky {
+  visibility: hidden;
+}
+
 /* ---------- toast ---------- */
 
 .toast {

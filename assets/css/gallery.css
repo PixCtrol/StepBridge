@@ -740,8 +740,8 @@
     scale(var(--sc, 1));
   transform-origin: 50% 50%;
   z-index: var(--z, 1);
-  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.42s ease, filter 0.42s ease, border-color 0.42s ease;
+  transition: transform 0.95s cubic-bezier(0.22, 0.9, 0.24, 1),
+    box-shadow 0.95s ease, filter 0.95s ease, border-color 0.95s ease;
   will-change: transform;
 }
 
@@ -754,7 +754,7 @@
   width: 100%;
   height: auto;
   filter: brightness(calc(1 - var(--dim, 0)));
-  transition: filter 0.42s ease;
+  transition: filter 0.95s ease;
 }
 
 .vstack__card.is-front {
@@ -853,9 +853,7 @@
 }
 
 .wdlg::backdrop {
-  background: rgba(4, 7, 12, 0.82);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(4, 7, 12, 0.9);
 }
 
 .wdlg[open] {
@@ -907,10 +905,42 @@
 }
 
 .wdlg__sub {
-  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 0.62rem;
+  color: #93a1b8;
+}
+
+/* the model and method carry a background: they are what the reader needs to
+   identify a clip at a glance, and as bare grey text they were easy to miss */
+.wdlg__pill {
+  padding: 2px 7px;
+  border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 0.6rem;
+  font-weight: 600;
   letter-spacing: 0.04em;
+  color: #dbe6f6;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+.wdlg__pill--model {
+  color: #cfe0ff;
+  background: rgba(92, 155, 232, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(92, 155, 232, 0.34);
+}
+
+.wdlg__pill--method {
+  color: #ffd8bd;
+  background: rgba(184, 107, 75, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(224, 169, 127, 0.32);
+}
+
+.wdlg__vs {
   color: #8e9bb1;
 }
 
@@ -953,22 +983,30 @@
 }
 
 /* one file, two halves: each layer shows its own half blown up to full width */
-/* `contain`, not `cover`: the two halves must show the complete frame, so the
-   comparison is honest. The stage ratio is taken from the clip's own metadata,
-   so in practice this leaves no letterbox at all -- it is here so a rounding
-   difference can never trim a row of pixels. */
+/* One raster per layer, at the layer's own width.
+
+   The earlier version gave each video `width: 200%` and shifted it by -100 %,
+   so every layer rasterised and composited at twice the stage width for content
+   that is then clipped away. `object-fit: cover` with an edge `object-position`
+   shows exactly the same half of the frame while compositing only the visible
+   pixels. `cover` cannot crop here in practice: the stage ratio comes from the
+   clip's own metadata, so the scale is already exact. */
 .wipe__layer video {
   position: absolute;
   top: 0;
   left: 0;
-  width: 200%;
+  width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
 }
 
+.wipe__layer--a video {
+  object-position: left center;
+}
+
 .wipe__layer--b video {
-  left: -100%;
+  object-position: right center;
 }
 
 .wipe__layer--b {

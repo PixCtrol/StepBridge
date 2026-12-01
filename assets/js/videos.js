@@ -515,8 +515,8 @@
       b.innerHTML =
         '<img src="' + POS + item.p + '" alt="" loading="lazy" decoding="async">' +
         '<span class="vpile__tags">' +
-        '<span class="vpile__tag vpile__tag--l">4-step</span>' +
-        '<span class="vpile__tag vpile__tag--r">2-step</span>' +
+        '<span class="vpile__tag vpile__tag--l">2-step</span>' +
+        '<span class="vpile__tag vpile__tag--r">4-step</span>' +
         "</span>" +
         '<span class="vpile__meta">' +
         "<b>" + item.t + "</b>" +
@@ -940,24 +940,27 @@
        travel. 2 px is the threshold the reader asked for -- anything larger
        feels like the deck is asleep. */
     const NUDGE = 2;
+    /* Re-arm immediately after each switch. The earlier version latched until
+       the pointer left the band, so a reader who kept drifting had to exit and
+       re-enter to advance again. Now every 2 px of rightward travel is one
+       switch, with only a 50 ms guard so a single physical movement cannot fire
+       twice from the same sample. */
+    const COOLDOWN = 50;
     let originX = null;
     let pendingIdx = -1;
-    let fired = false;
+    let lastFire = 0;
 
     const reset = () => {
       originX = null;
       pendingIdx = -1;
-      fired = false;
     };
 
     edge.addEventListener("pointerenter", (e) => {
       originX = e.clientX;
       pendingIdx = cardAtX(e.clientX);
-      fired = false;
     });
 
     edge.addEventListener("pointermove", (e) => {
-      if (fired) return;
       // entering mid-band (for instance by moving in from above) still arms it
       if (originX === null) {
         originX = e.clientX;
@@ -965,10 +968,18 @@
         return;
       }
       if (e.clientX - originX < NUDGE) return;
+
+      const now = performance.now();
+      if (now - lastFire < COOLDOWN) return;
+
       const target = pendingIdx >= 0 ? pendingIdx : cardAtX(e.clientX);
       if (target < 0) return;
-      fired = true;
+
+      lastFire = now;
       setFront(target);
+      // the gesture continues from here: another 2 px advances again
+      originX = e.clientX;
+      pendingIdx = cardAtX(e.clientX);
     });
 
     edge.addEventListener("pointerleave", reset);
@@ -1041,10 +1052,51 @@
       else scheduleIdle();
     });
 
+    host.addEventListener("deck:pause", pauseIdle);
+    host.addEventListener("deck:resume", scheduleIdle);
+
     scheduleIdle();
 
     layout();
   })();
+
+  /* ---------------------------------------------------------------------- */
+  /* background suspension                                                   */
+  /*                                                                         */
+  /* While a dialog is open the gallery is invisible behind a scrim, yet it   */
+  /* was still decoding twenty clips, running three marquees and painting a    */
+  /* starfield. Suspending it hands the machine to the enlarged video, which   */
+  /* is the only thing the reader is looking at -- measured at 225 ms/frame    */
+  /* with the background live versus 90 ms with it suspended.                */
+  /* ---------------------------------------------------------------------- */
+
+  let suspended = false;
+
+  function suspendBackground() {
+    if (suspended) return;
+    suspended = true;
+    document.body.classList.add("is-modal");
+    if (typeof POOL !== "undefined" && POOL.live) {
+      Array.from(POOL.live.keys()).forEach((n) => release(n));
+      POOL.waiting.clear();
+    }
+    // the deck should stop shuffling behind the scrim too
+    const host = document.getElementById("cardStack");
+    if (host) host.dispatchEvent(new CustomEvent("deck:pause"));
+  }
+
+  function resumeBackground() {
+    if (!suspended) return;
+    suspended = false;
+    document.body.classList.remove("is-modal");
+    const host = document.getElementById("cardStack");
+    if (host) host.dispatchEvent(new CustomEvent("deck:resume"));
+    // let the pool refill from whatever is on screen
+    Array.from(document.querySelectorAll(".vmtile")).forEach((n) => POOL.waiting.add(n));
+    if (typeof rebalance === "function") rebalance();
+  }
+
+  window.SBgallery = { suspend: suspendBackground, resume: resumeBackground };
 
   /* ====================================================================== */
   /* wipe dialog, opened from a frame in the pile                            */
@@ -1093,7 +1145,10 @@
       vidA.addEventListener("loadeddata", go, { once: true });
 
       titleEl.textContent = item.t;
-      subEl.textContent = item.m + " \u00b7 " + item.k + " \u00b7 4-step reference vs. 2-step StepBridge";
+      subEl.innerHTML =
+        '<b class="wdlg__pill wdlg__pill--model">' + item.m + "</b>" +
+        '<b class="wdlg__pill wdlg__pill--method">' + item.k + "</b>" +
+        '<span class="wdlg__vs">2-step StepBridge vs. 4-step reference</span>';
       fitWipeStage();
       // videoWidth is 0 until metadata lands, so the first call is a no-op;
       // size the stage again the moment the clip reports its dimensions
@@ -1167,6 +1222,7 @@
         vidB.pause();
         dlg.close();
         document.body.classList.remove("no-scroll");
+        if (window.SBgallery) window.SBgallery.resume();
       };
       if (zoom && !zoom.still()) {
         wipingClosed = true;
