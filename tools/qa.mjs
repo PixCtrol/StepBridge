@@ -77,44 +77,145 @@ check("title", (await evaluate("document.title")).includes("StepBridge"));
 const manifest = await evaluate("JSON.parse(document.querySelector('#videoManifest').textContent)");
 const mCounts = { two: manifest.two.length, four: manifest.four.length, seed: manifest.seed.length };
 check("gallery manifest loaded", mCounts.two === 37 && mCounts.four === 21 && mCounts.seed === 7, JSON.stringify(mCounts));
-check("grid renders nine tiles", (await evaluate("document.querySelectorAll('#gridWall .vtile').length")) === 9);
-check("grid has three backbone chips", (await evaluate("document.querySelectorAll('#gridChips .chip').length")) === 3, await evaluate("[...document.querySelectorAll('#gridChips .chip')].map(c=>c.textContent).join(',')"));
-check("wall renders every four-step clip", (await evaluate("document.querySelectorAll('#wallGrid .wframe').length")) === 21, "");
-check("wipe dialog exists and starts closed", (await evaluate("document.getElementById('wipeDialog').open")) === false);
-check("deck renders seven cards", (await evaluate("document.querySelectorAll('#deckHand .vdeck__card').length")) === 7);
-check("old cinema wall is gone", (await evaluate("document.querySelectorAll('.cinema, .tile').length")) === 0);
 
-// Scroll the whole page so lazy-loaded figures get requested.
-await evaluate(`(async () => {
-  document.documentElement.style.scrollBehavior = "auto";
-  const step = 600;
-  for (let y = 0; y < document.body.scrollHeight; y += step) {
-    window.scrollTo(0, y);
-    await new Promise(r => setTimeout(r, 120));
-  }
-  window.scrollTo(0, 0);
-  await new Promise(r => setTimeout(r, 500));
+/* ---- 01 : endless rows ---- */
+const rows = await evaluate(`(() => {
+  const rs = [...document.querySelectorAll(".vrow")];
+  return {
+    n: rs.length,
+    dirs: rs.map((r) => r.dataset.dir),
+    dur: rs.map((r) => parseFloat(getComputedStyle(r.querySelector(".vrow__track")).animationDuration)),
+    names: rs.map((r) => getComputedStyle(r.querySelector(".vrow__track")).animationName),
+    tiles: document.querySelectorAll(".vmtile").length,
+    chips: document.querySelectorAll("#flowChips .chip").length,
+  };
 })()`);
-await sleep(1200);
-// "no broken images", not "everything has finished downloading": an image that
-// is still in flight reports complete === false, which is not a failure. A
-// genuinely missing file reports complete === true with naturalWidth 0.
-const brokenImgs = await evaluate(`JSON.stringify([...document.images]
-  .filter((i) => i.complete && i.naturalWidth === 0)
-  .map((i) => i.getAttribute("src")))`);
-// Stale cache is the failure mode that looks like "it works for me": a browser
-// holding an old gallery.css renders the new markup with old rules and whole
-// sections come out blank. The hashes must match the files on disk.
-const stamp = await evaluate(`JSON.stringify([...document.querySelectorAll('link[href*="assets/css"],script[src*="assets/js"]')].map((n) => n.getAttribute("href") || n.getAttribute("src")))`);
-const stamped = JSON.parse(stamp);
+check("three rows drift in alternating directions",
+  rows.n === 3 && rows.dirs.join() === "left,right,left" && rows.names.every((x, i) => x === "vrow-" + rows.dirs[i]),
+  JSON.stringify(rows.dirs) + " " + JSON.stringify(rows.names));
+check("row tracks are long enough to loop", rows.dur.every((d) => d > 30) && rows.tiles > 60, JSON.stringify(rows.dur));
+
+/* A real pointer, dispatched over CDP: :hover cannot be faked from script, and
+   native focus() does not raise focusin in a headless window. */
+await evaluate(`document.querySelector(".vzone--flow").scrollIntoView({ block: "center" })`);
+await sleep(600);
+const rowBox = JSON.parse(await evaluate(`(() => {
+  const r = document.querySelectorAll(".vrow")[1].getBoundingClientRect();
+  return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
+})()`));
+const beforeHold = await evaluate(`getComputedStyle(document.querySelectorAll(".vrow")[1].querySelector(".vrow__track")).animationPlayState`);
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rowBox.x, y: rowBox.y });
+await sleep(320);
+const heldState = await evaluate(`JSON.stringify({
+  held: getComputedStyle(document.querySelectorAll(".vrow")[1].querySelector(".vrow__track")).animationPlayState,
+  others: [...document.querySelectorAll(".vrow")].filter((x, i) => i !== 1)
+    .map((x) => getComputedStyle(x.querySelector(".vrow__track")).animationPlayState)
+})`);
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+await sleep(320);
+const releasedState = await evaluate(`getComputedStyle(document.querySelectorAll(".vrow")[1].querySelector(".vrow__track")).animationPlayState`);
+const rowHold = Object.assign({ before: beforeHold, released: releasedState }, JSON.parse(heldState));
+check("hovering a row holds only that row",
+  rowHold.before === "running" && rowHold.held === "paused" &&
+  rowHold.others.every((x) => x === "running") && rowHold.released === "running",
+  JSON.stringify(rowHold));
+
+/* ---- 02 : scattered pile ---- */
+const pile = await evaluate(`(() => {
+  const items = [...document.querySelectorAll(".vpile__item")];
+  const anims = items.map((i) => getComputedStyle(i).animationName);
+  const delays = items.map((i) => getComputedStyle(i).animationDelay);
+  const visible = items.filter((i) => getComputedStyle(i).visibility !== "hidden").length;
+  const rots = items.map((i) => i.style.getPropertyValue("--rot"));
+  return { n: items.length, anims, uniqDelays: new Set(delays).size, visible, uniqRots: new Set(rots).size };
+})()`);
+check("pile frames cycle on staggered phases",
+  pile.n >= 14 && pile.anims.every((a) => a === "vpile-cycle") && pile.uniqDelays === pile.n,
+  JSON.stringify({ n: pile.n, delays: pile.uniqDelays }));
+check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
+
+const pilePin = await evaluate(`(async () => {
+  const item = document.querySelectorAll(".vpile__item")[3];
+  item.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 150));
+  const pinned = item.classList.contains("is-pinned");
+  const anim = getComputedStyle(item).animationName;
+  const z = getComputedStyle(item).zIndex;
+  item.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 150));
+  return { pinned, anim, z, released: !item.classList.contains("is-pinned") };
+})()`);
+check("hovering pins a pile frame", pilePin.pinned && pilePin.anim === "none" && Number(pilePin.z) > 100 && pilePin.released, JSON.stringify(pilePin));
+
+/* ---- 03 : stacked cards ---- */
+const stack = await evaluate(`(() => {
+  const cards = [...document.querySelectorAll(".vstack__card")];
+  const front = cards.filter((c) => c.classList.contains("is-front"));
+  const slivers = cards.filter((c) => c.style.pointerEvents === "auto").length;
+  return { n: cards.length, front: front.length, slivers, firstTx: cards[1] ? cards[1].style.getPropertyValue("--tx") : "" };
+})()`);
+check("one readable card with three slivers behind", stack.n === 7 && stack.front === 1 && stack.slivers === 4, JSON.stringify(stack));
+
+const stackAdvance = await evaluate(`(async () => {
+  const before = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
+  const sliver = [...document.querySelectorAll(".vstack__card")].find(
+    (c) => !c.classList.contains("is-front") && c.style.pointerEvents === "auto"
+  );
+  sliver.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 460));
+  sliver.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
+  const after = document.querySelector(".vstack__card.is-front .vstack__cap").textContent;
+  return { before, after, moved: before !== after };
+})()`);
+check("hovering a sliver brings it forward", stackAdvance.moved === true, JSON.stringify(stackAdvance));
+
+/* ---- layout + the wipe dialog ---- */
+check("layout is one zone above a pair", (await evaluate("getComputedStyle(document.querySelector('.vpair')).gridTemplateColumns.split(' ').length")) === 2);
+check("wipe dialog starts closed", (await evaluate("document.getElementById('wipeDialog').open")) === false);
+
+const wipeDrag = await evaluate(`(async () => {
+  document.querySelectorAll(".vpile__item")[0].click();
+  await new Promise((r) => setTimeout(r, 500));
+  const dlg = document.getElementById("wipeDialog");
+  const opened = dlg.open === true;
+  const layer = document.getElementById("wipeLayerB");
+  const before = layer.style.clipPath;
+  const stage = document.getElementById("wipeStage");
+  const r = stage.getBoundingClientRect();
+  stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + r.width * 0.2, pointerId: 1 }));
+  stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
+  stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
+  await new Promise((res) => setTimeout(res, 220));
+  const after = layer.style.clipPath;
+  const [a, b] = [document.querySelector(".wipe__layer--a video"), layer.querySelector("video")];
+  const sameSrc = a.getAttribute("src") && a.getAttribute("src") === b.getAttribute("src");
+  const thumbs = document.querySelectorAll("#wipeStrip .wthumb").length;
+  document.getElementById("wipeClose").click();
+  await new Promise((res) => setTimeout(res, 300));
+  return { opened, before, after, sameSrc, thumbs, closed: dlg.open === false };
+})()`);
+check("wipe opens, drags, and closes",
+  wipeDrag.opened && wipeDrag.before !== wipeDrag.after && wipeDrag.sameSrc === true && wipeDrag.thumbs > 0 && wipeDrag.closed,
+  JSON.stringify(wipeDrag));
+
+/* ---------- page-level checks ---------- */
+
+// Stale cache is the failure mode that looks like "works for me": a browser
+// holding an old gallery.css renders new markup with old rules and whole
+// sections come out blank.
+const stamped = JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('link[href*="assets/css"],script[src*="assets/js"]')].map((n) => n.getAttribute("href") || n.getAttribute("src")))`));
 const missingVersion = stamped.filter((u) => !/\?v=[0-9a-f]{8}$/.test(u));
 check("every local css/js reference is content-stamped", missingVersion.length === 0, JSON.stringify(missingVersion));
 
-check("no broken images", JSON.parse(brokenImgs).length === 0, brokenImgs);
-check("fonts ready", await evaluate("document.fonts.status === 'loaded'"));
+// "no broken images", not "everything finished downloading": an image still in
+// flight reports complete === false, which is not a failure.
+const brokenImgs = JSON.parse(await evaluate(`JSON.stringify([...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute("src")))`));
+check("no broken images", brokenImgs.length === 0, JSON.stringify(brokenImgs));
 
+check("fonts ready", await evaluate("document.fonts.status === 'loaded'"));
 check("hero emblem rendered", (await evaluate("document.querySelectorAll('.emblem__svg .emblem__steps').length")) === 1);
 check("wordmark present", (await evaluate("document.querySelector('.wordmark')?.textContent")) === "StepBridge");
+
 const aff = await evaluate("document.querySelector('.affil')?.textContent || ''");
 check("affiliations updated", aff.includes("MiLM Plus, Xiaomi Inc.") && aff.includes("School of Computer Science, Wuhan University"), aff.trim().slice(0, 80));
 check("hero tagline present", (await evaluate("document.querySelector('.hero__tagline')?.textContent || ''")).includes("2 NFE"));
@@ -131,141 +232,6 @@ const refLink = await evaluate(`(async () => {
   return { lit, others, marks: document.querySelectorAll('.ref-mark').length };
 })()`);
 check("abstract markers light their stage", refLink.lit === true && refLink.others === 0 && refLink.marks === 4, JSON.stringify(refLink));
-
-
-
-const autoPlay = await evaluate(`(async () => {
-  document.querySelector(".vgal").scrollIntoView();
-  await new Promise((r) => setTimeout(r, 1800));
-  const tiles = [...document.querySelectorAll(".vtile__video")].filter((v) => v.getAttribute("src"));
-  return { n: tiles.length, playing: tiles.filter((v) => !v.paused).length, src: tiles[0]?.getAttribute("src") || "" };
-})()`);
-check("nine tiles autoplay in the grid", autoPlay.n === 9 && autoPlay.playing >= 7 && autoPlay.src.includes("assets/videos/2step/"), JSON.stringify(autoPlay));
-
-const deckHover = await evaluate(`(async () => {
-  const hand = document.querySelector("#deckHand");
-  const cards = [...hand.querySelectorAll(".vdeck__card")];
-  const mid = cards[3];
-  const before = getComputedStyle(mid).getPropertyValue("--sc").trim();
-  mid.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
-  await new Promise((r) => setTimeout(r, 420));
-  const after = getComputedStyle(mid).getPropertyValue("--sc").trim();
-  const front = mid.classList.contains("is-front");
-  const dimmed = cards.filter((c) => c !== mid && c.classList.contains("is-dim")).length;
-  return { before, after, front, dimmed, total: cards.length };
-})()`);
-check("deck fans on hover", deckHover.front === true && deckHover.dimmed === deckHover.total - 1 && parseFloat(deckHover.after) > parseFloat(deckHover.before), JSON.stringify(deckHover));
-
-const wipeDrag = await evaluate(`(async () => {
-  document.querySelector("#wallGrid .wframe").click();
-  await new Promise((r) => setTimeout(r, 500));
-  const dlg = document.getElementById("wipeDialog");
-  const opened = dlg.open === true;
-
-  const layer = document.getElementById("wipeLayerB");
-  const before = layer.style.clipPath;
-  const stage = document.getElementById("wipeStage");
-  const r = stage.getBoundingClientRect();
-  stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + r.width * 0.2, pointerId: 1 }));
-  stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
-  stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
-  await new Promise((res) => setTimeout(res, 220));
-  const after = layer.style.clipPath;
-
-  const [a, b] = [document.querySelector(".wipe__layer--a video"), layer.querySelector("video")];
-  const sameSrc = a.getAttribute("src") && a.getAttribute("src") === b.getAttribute("src");
-  const thumbs = document.querySelectorAll("#wipeStrip .wthumb").length;
-
-  document.getElementById("wipeClose").click();
-  await new Promise((res) => setTimeout(res, 300));
-  const closed = dlg.open === false;
-
-  return { opened, before, after, sameSrc, thumbs, closed };
-})()`);
-check("wipe opens, drags, and closes", wipeDrag.opened && wipeDrag.before !== wipeDrag.after && wipeDrag.sameSrc === true && wipeDrag.thumbs > 0 && wipeDrag.closed, JSON.stringify(wipeDrag));
-
-const labelRow = await evaluate(`(() => {
-  const tile = document.querySelector('#gridWall .vtile');
-  const vid = tile.querySelector('.vtile__video');
-  const l = tile.querySelector('.vtile__tag--l');
-  const r = tile.querySelector('.vtile__tag--r');
-  return {
-    l: l ? l.textContent.trim() : '',
-    r: r ? r.textContent.trim() : '',
-    natural: [vid.videoWidth, vid.videoHeight],
-    fit: getComputedStyle(vid).objectFit,
-    ratio: getComputedStyle(tile.querySelector('.vtile__frame')).aspectRatio,
-  };
-})()`);
-check("pair labels are drawn by the page", labelRow.l === "2-STEP" && labelRow.r === "+ STEPBRIDGE", labelRow.l + " / " + labelRow.r);
-check("clips are 1664x480 with no baked title strip", labelRow.natural[0] === 1664 && labelRow.natural[1] === 480, JSON.stringify(labelRow.natural));
-check("no built-in controls on the tiles", (await evaluate("document.querySelectorAll('#gridWall video[controls]').length")) === 0);
-
-const advanced = await evaluate(`(async () => {
-  const before = document.querySelector('#gridPage').textContent;
-  const t0 = document.querySelector('#gridWall .vtile__title').textContent;
-  document.querySelector('#gridNext').click();
-  await new Promise((r) => setTimeout(r, 700));
-  return { before, after: document.querySelector('#gridPage').textContent, t0, t1: document.querySelector('#gridWall .vtile__title').textContent };
-})()`);
-check("set paging advances the grid", advanced.before !== advanced.after && advanced.t0 !== advanced.t1, JSON.stringify(advanced));
-
-const hoverKeepsGoing = await evaluate(`(async () => {
-  const gal = document.querySelector(".vgal");
-  gal.scrollIntoView();
-  await new Promise((r) => setTimeout(r, 900));
-  const bar = document.getElementById("gridProgress");
-  const before = getComputedStyle(bar).transform;
-  gal.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }));
-  const tile = document.querySelector("#gridWall .vtile");
-  tile.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 1400));
-  const after = getComputedStyle(bar).transform;
-  tile.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
-  return { before, after, moved: before !== after };
-})()`);
-check("hovering does not pause the carousel", hoverKeepsGoing.moved === true, JSON.stringify(hoverKeepsGoing));
-
-const pinTest = await evaluate(`(async () => {
-  const tiles = [...document.querySelectorAll("#gridWall .vtile")];
-  const t2 = tiles[2];
-  const before = t2.querySelector(".vtile__title").textContent;
-  t2.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
-  await new Promise((r) => setTimeout(r, 120));
-  const pinned = t2.classList.contains("is-pinned");
-  const others = tiles.filter((t) => t !== t2 && t.classList.contains("is-pinned")).length;
-  document.getElementById("gridNext").click();
-  await new Promise((r) => setTimeout(r, 900));
-  const held = t2.querySelector(".vtile__title").textContent;
-  const moving = tiles.filter((t) => t !== t2).map((t) => t.querySelector(".vtile__title").textContent);
-  t2.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
-  await new Promise((r) => setTimeout(r, 500));
-  const rejoined = t2.querySelector(".vtile__title").textContent;
-  return { pinned, others, before, held, rejoined, changedOthers: moving.some((x) => x !== before) };
-})()`);
-check("hovered tile is pinned while the rest rotate",
-  pinTest.pinned === true && pinTest.others === 0 && pinTest.held === pinTest.before && pinTest.rejoined !== pinTest.before,
-  JSON.stringify(pinTest));
-
-const chipFilter = await evaluate(`(async () => {
-  document.querySelector('#gridChips .chip[data-group="14B"]').click();
-  await new Promise((r) => setTimeout(r, 800));
-  const shown = [...document.querySelectorAll('#gridWall .vtile')].filter((t) => !t.hidden);
-  const tags = shown.map((t) => t.querySelector('.vtile__tags i:first-child').textContent);
-  const caps = shown.map((t) => t.querySelector('.vtile__title').textContent);
-  document.querySelector('#gridChips .chip[data-group="all"]').click();
-  await new Promise((r) => setTimeout(r, 400));
-  return { shown: shown.length, all14b: tags.every((t) => t.trim() === "14B"), caps };
-})()`);
-check("backbone chip keeps a full 3x3", chipFilter.shown === 9 && chipFilter.all14b === true, JSON.stringify({ n: chipFilter.shown, all14b: chipFilter.all14b }));
-
-const captions = await evaluate(`(() => {
-  document.querySelector('#gridChips .chip[data-group="all"]').click();
-  const caps = [...document.querySelectorAll('#gridWall .vtile__title')].map((n) => n.textContent.trim());
-  const generic = caps.filter((c) => /^\d+(\.\d+)?B\s+\w+\s+init/i.test(c) || !c);
-  return { caps: caps.slice(0, 4), generic: generic.length };
-})()`);
-check("every tile is captioned with its prompt, not a filename", captions.generic === 0, JSON.stringify(captions));
 
 await evaluate(`document.querySelector('.chip[data-filter="ours"]').click()`);
 await sleep(200);
@@ -287,8 +253,7 @@ const after = await evaluate("document.documentElement.dataset.theme");
 check("theme toggles", before !== after);
 
 const dialogOpen = await evaluate(`(async () => {
-  const v = document.querySelector('#gridWall .vtile__video');
-  v.click();
+  document.querySelector('.vmtile').click();
   await new Promise(r => setTimeout(r, 400));
   const open = document.querySelector('#lightbox').open === true;
   document.querySelector('#lbClose').click();
