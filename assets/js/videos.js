@@ -705,7 +705,6 @@
     if (!host) return;
 
     const cards = [];
-    const strip = [];
     let front = 0;
 
     DATA.seed.forEach((item, i) => {
@@ -742,15 +741,6 @@
         armed = true;
       });
 
-      /* A stacked card is mostly covered by the one in front of it, so only a
-         ~44 px strip is reachable. A dedicated grab strip is laid over exactly
-         that strip and carries the same gesture -- otherwise the pointer lands
-         on the card in front and nothing moves. */
-      const grab = el("span", "vstack__grab");
-      grab.setAttribute("aria-hidden", "true");
-      grab.dataset.index = String(i);
-      b.appendChild(grab);
-      strip.push(grab);
       b.addEventListener("focus", () => setFront(i));
       b.addEventListener("click", () => {
         setFront(i);
@@ -799,8 +789,6 @@
         card.classList.toggle("is-front", p === 0);
         // only the front plus the three slivers are reachable
         card.style.pointerEvents = p <= 3 ? "auto" : "none";
-        // the grab strip exists only on the covered cards
-        if (strip[i]) strip[i].style.display = p === 0 || p > 3 ? "none" : "block";
         card.setAttribute("aria-hidden", p > 3 ? "true" : "false");
       });
     }
@@ -815,13 +803,41 @@
        Why a nudge rather than a dwell: when a card comes forward the deck
        reshuffles under the pointer, so a dwell alone would keep promoting
        whatever slid under it, forever, without the user doing anything. */
-    /* The gesture is latched to the sliver it started on.
+    /* ---------------------------------------------------------------- */
+    /* the induction band                                                */
+    /* ---------------------------------------------------------------- */
 
-       Requiring the pointer to still be over a grab strip on every move does
-       not work: the strips are only ~24 px wide, so the nudge that triggers the
-       switch also carries the pointer off the strip, and the baseline resets
-       before the threshold is reached. So once a move begins on a strip, that
-       strip owns the gesture until the pointer leaves the deck. */
+    /* A single transparent strip over the whole exposed edge: from the front
+       card's right border to the rightmost card's right border. Nothing is
+       painted; it exists so the pointer has somewhere to land. */
+    const edge = el("div", "vstack__edge");
+    edge.setAttribute("aria-hidden", "true");
+    host.appendChild(edge);
+
+    /* Which card does an x position belong to? The slivers overlap, so use each
+       card's genuinely visible segment: from the front card's right edge to
+       that card's own right edge. Falls back to the nearest centre. */
+    function cardAtX(clientX) {
+      const n = cards.length;
+      let best = -1;
+      let bestD = Infinity;
+      cards.forEach((card, i) => {
+        const p = (i - front + n) % n;
+        if (p === 0 || p > 3) return;
+        const r = card.getBoundingClientRect();
+        const d = Math.abs(clientX - r.right);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      return best;
+    }
+
+    /* The gesture: latch on entry, then fire on the first sign of rightward
+       travel. 2 px is the threshold the reader asked for -- anything larger
+       feels like the deck is asleep. */
+    const NUDGE = 2;
     let originX = null;
     let pendingIdx = -1;
     let fired = false;
@@ -832,21 +848,36 @@
       fired = false;
     };
 
-    host.addEventListener("pointermove", (e) => {
-      if (fired) return;
+    edge.addEventListener("pointerenter", (e) => {
+      originX = e.clientX;
+      pendingIdx = cardAtX(e.clientX);
+      fired = false;
+    });
 
-      if (pendingIdx < 0) {
-        const grab = e.target && e.target.closest ? e.target.closest(".vstack__grab") : null;
-        if (!grab) return;
-        pendingIdx = Number(grab.dataset.index);
+    edge.addEventListener("pointermove", (e) => {
+      if (fired) return;
+      // entering mid-band (for instance by moving in from above) still arms it
+      if (originX === null) {
         originX = e.clientX;
+        pendingIdx = cardAtX(e.clientX);
         return;
       }
+      if (e.clientX - originX < NUDGE) return;
+      const target = pendingIdx >= 0 ? pendingIdx : cardAtX(e.clientX);
+      if (target < 0) return;
+      fired = true;
+      setFront(target);
+    });
 
-      if (e.clientX - originX >= 3) {
-        fired = true;
-        setFront(pendingIdx);
-      }
+    edge.addEventListener("pointerleave", reset);
+
+    /* a click in the band opens the card under the pointer, so the band is a
+       control rather than a dead zone */
+    edge.addEventListener("click", (e) => {
+      const target = pendingIdx >= 0 ? pendingIdx : cardAtX(e.clientX);
+      if (target < 0) return;
+      if (target === front) return;
+      setFront(target);
     });
 
     host.addEventListener("pointerleave", reset);
@@ -877,9 +908,10 @@
     }
 
     host.addEventListener("pointerenter", pauseIdle);
-    host.addEventListener("pointermove", () => {
-      // moving over the deck counts as interest; restart the countdown
-      if (originX !== null || pendingIdx >= 0) scheduleIdle();
+    edge.addEventListener("pointerenter", pauseIdle);
+    edge.addEventListener("pointermove", () => {
+      // moving over the edge counts as interest; restart the countdown
+      scheduleIdle();
     });
     host.addEventListener("pointerleave", scheduleIdle);
     host.addEventListener("focusin", pauseIdle);

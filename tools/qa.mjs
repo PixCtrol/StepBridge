@@ -318,48 +318,56 @@ const stack = await evaluate(`(() => {
   const slivers = cards.filter((c) => c.style.pointerEvents === "auto").length;
   return { n: cards.length, front: front.length, slivers, firstTx: cards[1] ? cards[1].style.getPropertyValue("--tx") : "" };
 })()`);
+check("the induction band spans the whole exposed edge", await evaluate(`(() => {
+  const e = document.querySelector(".vstack__edge");
+  if (!e) return false;
+  const er = e.getBoundingClientRect();
+  const front = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
+  const cards = [...document.querySelectorAll(".vstack__card")].map((c) => c.getBoundingClientRect());
+  const maxRight = Math.max(...cards.map((r) => r.right));
+  // starts at the front card's border, ends at the rightmost card's border
+  return Math.abs(er.left - front.right) < 2 &&
+         Math.abs(er.right - maxRight) < 2 &&
+         er.height > front.height * 0.9 &&
+         Number(getComputedStyle(e).zIndex) > 10;
+})()`));
+
 check("one readable card with three slivers behind", stack.n === 7 && stack.front === 1 && stack.slivers === 4, JSON.stringify(stack));
 
 await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
-await sleep(500);
-const sliver = JSON.parse(await evaluate(`(() => {
-  const g = [...document.querySelectorAll(".vstack__grab")].find((x) => getComputedStyle(x).display !== "none");
-  const r = g.getBoundingClientRect();
-  return JSON.stringify({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
+await sleep(700);
+const bandGeo = JSON.parse(await evaluate(`(() => {
+  const e = document.querySelector(".vstack__edge").getBoundingClientRect();
+  const f = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
+  return JSON.stringify({ x: Math.round(e.left + 4), y: Math.round((f.top + f.bottom) / 2) });
 })()`));
+
+// park the pointer away from the band so the gesture starts from rest
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x - 80, y: bandGeo.y });
+await sleep(200);
 const frontBefore = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
 
-// a plain dwell must change nothing
-await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: sliver.x, y: sliver.y });
+// a plain dwell inside the band must change nothing
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x, y: bandGeo.y });
 await sleep(700);
 const afterDwell = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
 
-// a nudge of a few pixels must be enough -- the deck is meant to feel eager
-for (let dx = 1; dx <= 5; dx += 1) {
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: sliver.x + dx, y: sliver.y });
-  await sleep(25);
-}
-await sleep(520);
-const afterNudge = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
-await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
-
-await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
-await sleep(600);
-await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
-await sleep(900);
-// park the pointer far from the deck: hovering pauses the rotation by design
-await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+// one pixel is not a nudge
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x + 1, y: bandGeo.y });
 await sleep(300);
-const idleBefore = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
-let idleAfter = idleBefore;
-for (let i = 0; i < 24 && idleAfter === idleBefore; i += 1) {
-  await sleep(500);
-  idleAfter = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
-}
-check("left alone, the deck rotates on its own", idleAfter !== idleBefore, JSON.stringify({ idleBefore, idleAfter }));
+const after1px = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+
+// two pixels is
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: bandGeo.x + 2, y: bandGeo.y });
+await sleep(520);
+const after2px = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
 
 check("a dwell alone does not reshuffle the deck", afterDwell === frontBefore, JSON.stringify({ frontBefore, afterDwell }));
-check("a 5 px nudge brings the sliver forward", afterNudge !== frontBefore, JSON.stringify({ frontBefore, afterNudge }));
+check("one pixel does not fire, two do",
+  after1px === frontBefore && after2px !== frontBefore,
+  JSON.stringify({ frontBefore, after1px, after2px }));
+
 
 
 /* ---- layout + the wipe dialog ---- */

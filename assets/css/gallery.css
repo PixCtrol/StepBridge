@@ -1151,21 +1151,33 @@
 }
 
 
-/* the exposed sliver of a covered card: the only part a pointer can reach */
-.vstack__grab {
+/* The induction band: the whole exposed edge of the deck, from the front card's
+   right border to the rightmost card's right border. It is invisible -- it is
+   there to give the pointer a landing area, and it must sit above the cards so
+   that a drift near an edge is noticed at all. */
+.vstack__edge {
   position: absolute;
   top: 0;
   bottom: 0;
   right: 0;
-  width: calc(var(--peek) + 8px);
-  display: none;
+  left: calc(100% - var(--peek) * 3);
+  z-index: 40;
   cursor: e-resize;
-  /* a hint that this edge is grabbable */
-  background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.06));
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(
+    to right,
+    rgba(224, 169, 127, 0) 0%,
+    rgba(224, 169, 127, 0) 60%,
+    rgba(224, 169, 127, 0.1) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.24s ease;
 }
 
-.vstack__grab:hover {
-  background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(224, 169, 127, 0.22));
+/* a faint warm wash when the pointer is in the band, so the reader can see the
+   region that responds */
+.vstack__edge:hover {
+  opacity: 1;
 }
 
 
