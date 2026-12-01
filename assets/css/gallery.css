@@ -501,7 +501,11 @@
   top: var(--y);
   width: var(--w);
   max-width: 58%;
-  aspect-ratio: 1664 / 480;
+  /* The posters are 3.47:1 strips (a 4-step half beside a 2-step half). Shown
+     at that ratio in a pile each frame is a sliver, so the display is cropped
+     to a friendlier 2.6:1; `cover` trims the outer edges of both halves, and
+     the clip itself is never touched. */
+  aspect-ratio: 2.6 / 1;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: 4px;
@@ -523,9 +527,89 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
   filter: saturate(0.95);
   transition: filter 0.28s ease;
+}
+
+/* ---- badges, matching zone 01's language ---- */
+
+.vpile__tags {
+  position: absolute;
+  z-index: 3;
+  top: 3px;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.vpile__tag {
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.42rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #eef2f8;
+  background: rgba(8, 12, 20, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+
+.vpile__tag--l {
+  color: #dfe6f2;
+}
+
+.vpile__tag--r {
+  color: #ffd8bd;
+  background: rgba(60, 28, 14, 0.66);
+}
+
+/* model / backbone strip, always visible: it is what the click is about */
+.vpile__meta {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 5px 3px;
+  font-family: var(--font-mono);
+  font-size: 0.42rem;
+  letter-spacing: 0.03em;
+  color: #b9c6dc;
+  background: linear-gradient(to top, rgba(5, 9, 16, 0.9), rgba(5, 9, 16, 0));
+  pointer-events: none;
+}
+
+.vpile__meta b {
+  font-weight: 400;
+  color: #e6edf8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vpile__meta i {
+  flex: none;
+  font-style: normal;
+  padding: 0 3px;
+  border-radius: 2px;
+  color: #8fa0ba;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.vpile__meta i:last-child {
+  color: #e8b08a;
+  background: rgba(184, 107, 75, 0.22);
 }
 
 @keyframes vpile-cycle {
@@ -554,7 +638,7 @@
   animation: none;
   opacity: 1;
   visibility: visible;
-  transform: rotate(0deg) scale(1.3);
+  transform: rotate(0deg) scale(1.26);
   z-index: 999;
   border-color: color-mix(in srgb, #b86b4b 80%, transparent);
   box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.95);
@@ -565,32 +649,6 @@
 .vpile__item:focus-visible img,
 .vpile__item.is-pinned img {
   filter: saturate(1.05) brightness(1.07);
-}
-
-.vpile__cap {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 6px 4px;
-  font-size: 0.56rem;
-  line-height: 1.25;
-  color: #f2f6fc;
-  text-align: left;
-  background: linear-gradient(to top, rgba(5, 9, 16, 0.94), rgba(5, 9, 16, 0));
-  opacity: 0;
-  transition: opacity 0.22s ease;
-  pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.vpile__item:hover .vpile__cap,
-.vpile__item:focus-visible .vpile__cap,
-.vpile__item.is-pinned .vpile__cap {
-  opacity: 1;
 }
 
 

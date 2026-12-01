@@ -414,7 +414,15 @@
       b.style.setProperty("--d", (-(p * CYCLE) / SLOTS.length).toFixed(2) + "s");
       b.innerHTML =
         '<img src="' + POS + item.p + '" alt="" loading="lazy" decoding="async">' +
-        '<span class="vpile__cap">' + item.t + "</span>";
+        '<span class="vpile__tags">' +
+        '<span class="vpile__tag vpile__tag--l">4-step</span>' +
+        '<span class="vpile__tag vpile__tag--r">2-step</span>' +
+        "</span>" +
+        '<span class="vpile__meta">' +
+        "<b>" + item.t + "</b>" +
+        "<i>" + item.m + "</i>" +
+        "<i>" + item.k + "</i>" +
+        "</span>";
 
       b.addEventListener("pointerenter", () => b.classList.add("is-pinned"));
       b.addEventListener("pointerleave", () => b.classList.remove("is-pinned"));
@@ -842,6 +850,64 @@
     });
 
     host.addEventListener("pointerleave", reset);
+
+    /* Idle rotation. Left alone, the deck walks itself forward one card every
+       few seconds -- the same slow shuffle a stack of photographs would do.
+
+       Any deliberate gesture pauses it for a while rather than fighting the
+       reader: if they are studying a prompt, the deck must not slide out from
+       under them. Interaction restarts the clock, and so does leaving the deck.
+       It also stops entirely while off screen or when reduced motion is asked
+       for. */
+    const IDLE_MS = 4200;
+    let idleTimer = 0;
+    let onScreen = false;
+
+    function scheduleIdle() {
+      clearTimeout(idleTimer);
+      if (!onScreen || reduceMotion) return;
+      idleTimer = setTimeout(() => {
+        setFront((front + 1) % cards.length);
+        scheduleIdle();
+      }, IDLE_MS);
+    }
+
+    function pauseIdle() {
+      clearTimeout(idleTimer);
+    }
+
+    host.addEventListener("pointerenter", pauseIdle);
+    host.addEventListener("pointermove", () => {
+      // moving over the deck counts as interest; restart the countdown
+      if (originX !== null || pendingIdx >= 0) scheduleIdle();
+    });
+    host.addEventListener("pointerleave", scheduleIdle);
+    host.addEventListener("focusin", pauseIdle);
+    host.addEventListener("focusout", scheduleIdle);
+    host.addEventListener("click", () => {
+      pauseIdle();
+      setTimeout(scheduleIdle, 1200);
+    });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            onScreen = entry.isIntersecting;
+            if (onScreen) scheduleIdle();
+            else pauseIdle();
+          });
+        },
+        { threshold: 0.25 }
+      ).observe(host);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) pauseIdle();
+      else scheduleIdle();
+    });
+
+    scheduleIdle();
 
     layout();
   })();
