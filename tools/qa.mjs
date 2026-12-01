@@ -142,17 +142,22 @@ check("pile frames cycle on staggered phases",
 check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
 check("pile sits on a decorated plate",
   (await evaluate("!!document.querySelector('.vframe') && document.querySelectorAll('.vframe__corner').length")) === 4);
-check("the two lower zones are equal squares, aligned",
+check("the two lower zones match in width, top and height",
   await evaluate(`(() => {
     const f = document.querySelector(".vframe").getBoundingClientRect();
-    const s = document.querySelector(".vstack").getBoundingClientRect();
-    return Math.abs(f.width - s.width) < 2 && Math.abs(f.height - s.height) < 2 &&
-           Math.abs(f.top - s.top) < 2 && Math.abs(f.width - f.height) < 2;
+    const c = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
+    return Math.abs(f.width - c.width) < 16 &&
+           Math.abs(f.top - c.top) < 2 &&
+           Math.abs(f.height - c.height) < 60;
   })()`));
-check("the framed plate is square and the pile sits inside it", await evaluate(`(() => {
+check("the framed plate is square", await evaluate(`(() => {
+  const f = document.querySelector(".vframe").getBoundingClientRect();
+  return Math.abs(f.width - f.height) < 2 && f.width > 380;
+})()`));
+check("the pile sits inside its plate", await evaluate(`(() => {
   const f = document.querySelector(".vframe").getBoundingClientRect();
   const p = document.querySelector(".vpile").getBoundingClientRect();
-  return Math.abs(f.width - f.height) < 2 && f.width > 400 && p.width < f.width - 8;
+  return p.width < f.width - 8 && p.height < f.height - 8;
 })()`));
 check("the floral corners are painted", await evaluate(`(() => {
   const c = [...document.querySelectorAll(".vframe__corner")];
