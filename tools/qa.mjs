@@ -546,6 +546,12 @@ check("every local css/js reference is content-stamped", missingVersion.length =
 // "no broken images", not "everything finished downloading": an image still in
 // flight reports complete === false, which is not a failure.
 const brokenImgs = JSON.parse(await evaluate(`JSON.stringify([...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute("src")))`));
+check("the hero links to code and weights", await evaluate(`(() => {
+  const hrefs = [...document.querySelectorAll(".cta-row a")].map((a) => a.getAttribute("href") || "");
+  return hrefs.some((h) => h.includes("github.com/VisualGenMi/StepBridge")) &&
+         hrefs.some((h) => h.includes("huggingface.co/VisualGenMi/StepBridge-2step-LoRA"));
+})()`));
+
 check("no broken images", brokenImgs.length === 0, JSON.stringify(brokenImgs));
 
 check("fonts ready", await evaluate("document.fonts.status === 'loaded'"));

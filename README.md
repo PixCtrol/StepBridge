@@ -5,6 +5,7 @@
   <p>
     <a href="https://visualgenmi.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/LIVE-Project%20Page-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Live site"></a>
     <a href="https://github.com/VisualGenMi/StepBridge"><img src="https://img.shields.io/badge/CODE-Repository-181717?style=for-the-badge&labelColor=0a0f1c&logo=github&logoColor=white" alt="Code"></a>
+  <a href="https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA"><img src="https://img.shields.io/badge/WEIGHTS-HuggingFace-ffcc4d?style=for-the-badge&labelColor=0a0f1c&logo=huggingface&logoColor=white" alt="Weights on Hugging Face"></a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/build-none%20required-2b6cb0?style=flat-square" alt="No build step">
@@ -71,6 +72,7 @@ No `npm install`, no build step, no framework. Edit the file, refresh.
 | --- | --- |
 | **Live site** | <https://visualgenmi.github.io/StepBridge-Page/> |
 | **Code** | <https://github.com/VisualGenMi/StepBridge> |
+| **Weights** | <https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA> |
 | **Payload** | ~50 MB video, < 600 KB everything else |
 | **Hosting** | GitHub Pages, `main` branch root |
 
