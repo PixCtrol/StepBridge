@@ -472,43 +472,50 @@
    "file": "assets/videos/multiseed/balloon-burst.mp4",
    "poster": "assets/posters/ms__balloon-burst.webp",
    "title": "Water balloon bursting",
-   "key": "balloon_burst"
+   "key": "balloon_burst",
+   "posterCrop": "assets/posters/ms-crop__balloon-burst.webp"
   },
   {
    "file": "assets/videos/multiseed/campfire.mp4",
    "poster": "assets/posters/ms__campfire.webp",
    "title": "Campfire in a snowy forest",
-   "key": "campfire"
+   "key": "campfire",
+   "posterCrop": "assets/posters/ms-crop__campfire.webp"
   },
   {
    "file": "assets/videos/multiseed/dog-run.mp4",
    "poster": "assets/posters/ms__dog-run.webp",
    "title": "Golden retriever running",
-   "key": "dog_run"
+   "key": "dog_run",
+   "posterCrop": "assets/posters/ms-crop__dog-run.webp"
   },
   {
    "file": "assets/videos/multiseed/fireworks.mp4",
    "poster": "assets/posters/ms__fireworks.webp",
    "title": "Fireworks over the city",
-   "key": "fireworks"
+   "key": "fireworks",
+   "posterCrop": "assets/posters/ms-crop__fireworks.webp"
   },
   {
    "file": "assets/videos/multiseed/ice-skate.mp4",
    "poster": "assets/posters/ms__ice-skate.webp",
    "title": "Ice skating",
-   "key": "ice_skate"
+   "key": "ice_skate",
+   "posterCrop": "assets/posters/ms-crop__ice-skate.webp"
   },
   {
    "file": "assets/videos/multiseed/skateboard.mp4",
    "poster": "assets/posters/ms__skateboard.webp",
    "title": "Skateboarding",
-   "key": "skateboard"
+   "key": "skateboard",
+   "posterCrop": "assets/posters/ms-crop__skateboard.webp"
   },
   {
    "file": "assets/videos/multiseed/snowman.mp4",
    "poster": "assets/posters/ms__snowman.webp",
    "title": "Building a snowman",
-   "key": "snowman"
+   "key": "snowman",
+   "posterCrop": "assets/posters/ms-crop__snowman.webp"
   }
  ]
 }

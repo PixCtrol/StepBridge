@@ -137,22 +137,33 @@ const pile = await evaluate(`(() => {
   return { n: items.length, anims, uniqDelays: new Set(delays).size, visible, uniqRots: new Set(rots).size };
 })()`);
 check("pile frames cycle on staggered phases",
-  pile.n >= 14 && pile.anims.every((a) => a === "vpile-cycle") && pile.uniqDelays === pile.n,
+  pile.n >= 10 && pile.anims.every((a) => a === "vpile-cycle") && pile.uniqDelays === pile.n,
   JSON.stringify({ n: pile.n, delays: pile.uniqDelays }));
 check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
 check("pile sits on a decorated plate",
   (await evaluate("!!document.querySelector('.vframe') && document.querySelectorAll('.vframe__corner').length")) === 4);
 check("the two lower zones are equal squares, aligned",
   await evaluate(`(() => {
-    const p = document.querySelector(".vpile").getBoundingClientRect();
+    const f = document.querySelector(".vframe").getBoundingClientRect();
     const s = document.querySelector(".vstack").getBoundingClientRect();
-    return Math.abs(p.width - s.width) < 2 && Math.abs(p.height - s.height) < 2 &&
-           Math.abs(p.top - s.top) < 2 && Math.abs(p.width - p.height) < 2;
+    return Math.abs(f.width - s.width) < 2 && Math.abs(f.height - s.height) < 2 &&
+           Math.abs(f.top - s.top) < 2 && Math.abs(f.width - f.height) < 2;
   })()`));
-check("the pile plate is square", await evaluate(`(() => {
-  const r = document.querySelector(".vpile").getBoundingClientRect();
-  return Math.abs(r.width - r.height) < 2 && r.width > 400;
+check("the framed plate is square and the pile sits inside it", await evaluate(`(() => {
+  const f = document.querySelector(".vframe").getBoundingClientRect();
+  const p = document.querySelector(".vpile").getBoundingClientRect();
+  return Math.abs(f.width - f.height) < 2 && f.width > 400 && p.width < f.width - 8;
 })()`));
+check("the floral corners are painted", await evaluate(`(() => {
+  const c = [...document.querySelectorAll(".vframe__corner")];
+  if (c.length !== 4) return false;
+  const first = c[0].getBoundingClientRect();
+  const style = getComputedStyle(c[0]);
+  return style.display !== "none" && Number(style.zIndex) >= 2 && first.width > 20 && first.height > 20;
+})()`));
+check("the pile is restrained", (await evaluate("document.querySelectorAll('.vpile__item').length")) <= 14);
+check("the deck shows the cropped grid, not the baked header",
+  (await evaluate("document.querySelector('.vstack__card img').getAttribute('src')")).includes("ms-crop__"));
 check("the deck keeps all its slivers inside the square", await evaluate(`(() => {
   const host = document.querySelector(".vstack").getBoundingClientRect();
   return [...document.querySelectorAll(".vstack__card")].every((c) => c.getBoundingClientRect().right <= host.right + 1);

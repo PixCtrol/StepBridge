@@ -190,37 +190,35 @@
     // Laid out for a square field. Each item's height is (w% / 3.47) of the
     // field, so a slot at y with w <= 52 must stay at or below y 76 to clear
     // the bottom edge.
+    // Twelve, not twenty-five: a pile you can read. Widths are percent of the
+    // field, and each frame's height is (w / 3.47), so a slot at y keeps its
+    // bottom edge inside the square when y + w / 3.47 <= 100.
+    // Twelve frames, spread over the whole square. Widths are percent of the
+    // field and each frame's height is (w / 3.47), so a slot keeps its bottom
+    // edge inside the square while y + w / 3.47 <= 100.
     const SLOTS = [
-      { x: 0, y: 2, w: 48, rot: -6 },
-      { x: 36, y: 0, w: 42, rot: 4 },
-      { x: 66, y: 5, w: 44, rot: -3 },
-      { x: 3, y: 24, w: 52, rot: 5 },
-      { x: 42, y: 18, w: 40, rot: -8 },
-      { x: 70, y: 25, w: 42, rot: 3 },
-      { x: 0, y: 45, w: 44, rot: -4 },
-      { x: 26, y: 41, w: 52, rot: 6 },
-      { x: 60, y: 47, w: 44, rot: -2 },
-      { x: 4, y: 65, w: 46, rot: 3 },
-      { x: 36, y: 62, w: 42, rot: -6 },
-      { x: 66, y: 68, w: 40, rot: 5 },
-      { x: 20, y: 78, w: 34, rot: -3 },
-      { x: 50, y: 79, w: 38, rot: 6 },
-      { x: 76, y: 74, w: 30, rot: 8 },
-      { x: 14, y: 33, w: 28, rot: -5 },
-      { x: 52, y: 33, w: 26, rot: 4 },
-      { x: 74, y: 45, w: 24, rot: -6 },
-      /* corners and centre gaps: without these the square reads as a pile that
-         has slid into the top-left corner */
-      { x: 30, y: 52, w: 26, rot: 7 },
-      { x: 58, y: 55, w: 22, rot: -5 },
-      { x: 62, y: 84, w: 32, rot: 4 },
-      { x: 84, y: 66, w: 15, rot: -7 },
-      { x: 8, y: 88, w: 20, rot: 5 },
-      { x: 0, y: 74, w: 30, rot: -6 },
-      { x: 22, y: 70, w: 24, rot: 8 },
+      { x: 1, y: 4, w: 46, rot: -5 },
+      { x: 52, y: 2, w: 44, rot: 3 },
+      { x: 4, y: 26, w: 48, rot: 4 },
+      { x: 56, y: 24, w: 42, rot: -6 },
+      { x: 26, y: 18, w: 30, rot: 7 },
+      { x: 0, y: 50, w: 42, rot: -4 },
+      { x: 46, y: 46, w: 50, rot: 5 },
+      { x: 68, y: 56, w: 30, rot: -7 },
+      { x: 12, y: 70, w: 40, rot: 6 },
+      { x: 56, y: 74, w: 42, rot: -3 },
+      { x: 30, y: 42, w: 26, rot: -8 },
+      { x: 76, y: 78, w: 22, rot: 5 },
     ];
 
     const CYCLE = 58; // seconds per frame; slow enough that arrivals read as arrivals
+
+    /* Phases are assigned through a fixed permutation rather than in slot
+       order. Slots are laid out roughly top-to-bottom, so index-order phases
+       would make the visible group march down the field and leave a whole band
+       empty at any instant. Scattering the phase order keeps whatever is
+       visible spread over the square. */
+    const PHASE_ORDER = [0, 5, 2, 8, 3, 10, 1, 6, 9, 4, 11, 7];
 
     SLOTS.forEach((slot, i) => {
       const item = DATA.four[i % DATA.four.length];
@@ -232,8 +230,9 @@
       b.style.setProperty("--w", slot.w + "%");
       b.style.setProperty("--rot", slot.rot + "deg");
       b.style.setProperty("--z", String(10 + i));
-      // spread the phases so arrivals and departures are staggered
-      b.style.setProperty("--d", (-(i * CYCLE) / SLOTS.length).toFixed(2) + "s");
+      const phase = PHASE_ORDER.indexOf(i);
+      const p = phase < 0 ? i : phase;
+      b.style.setProperty("--d", (-(p * CYCLE) / SLOTS.length).toFixed(2) + "s");
       b.innerHTML =
         '<img src="' + POS + item.p + '" alt="" loading="lazy" decoding="async">' +
         '<span class="vpile__cap">' + item.t + "</span>";
@@ -265,7 +264,7 @@
       b.type = "button";
       b.innerHTML =
         '<span class="vstack__num">' + String(i + 1).padStart(2, "0") + "</span>" +
-        '<img src="' + POS + item.p + '" alt="" decoding="async">' +
+        '<img src="' + POS + (item.pc || item.p) + '" alt="" decoding="async">' +
         '<span class="vstack__cap">' + item.t + "</span>";
       b.setAttribute("aria-label", item.t + " \u2014 8 methods by 5 seeds");
 
@@ -360,33 +359,41 @@
        Why a nudge rather than a dwell: when a card comes forward the deck
        reshuffles under the pointer, so a dwell alone would keep promoting
        whatever slid under it, forever, without the user doing anything. */
+    /* The gesture is latched to the sliver it started on.
+
+       Requiring the pointer to still be over a grab strip on every move does
+       not work: the strips are only ~24 px wide, so the nudge that triggers the
+       switch also carries the pointer off the strip, and the baseline resets
+       before the threshold is reached. So once a move begins on a strip, that
+       strip owns the gesture until the pointer leaves the deck. */
     let originX = null;
+    let pendingIdx = -1;
     let fired = false;
 
-    function grabIndexAt(target) {
-      const g = target && target.closest && target.closest(".vstack__grab");
-      return g ? Number(g.dataset.index) : -1;
-    }
+    const reset = () => {
+      originX = null;
+      pendingIdx = -1;
+      fired = false;
+    };
 
     host.addEventListener("pointermove", (e) => {
-      const idx = grabIndexAt(e.target);
-      if (idx < 0) {
-        originX = null;
-        fired = false;
+      if (fired) return;
+
+      if (pendingIdx < 0) {
+        const grab = e.target && e.target.closest ? e.target.closest(".vstack__grab") : null;
+        if (!grab) return;
+        pendingIdx = Number(grab.dataset.index);
+        originX = e.clientX;
         return;
       }
-      if (originX === null) originX = e.clientX;
-      if (fired) return;
-      if (e.clientX - originX >= 16) {
+
+      if (e.clientX - originX >= 14) {
         fired = true;
-        setFront(idx);
+        setFront(pendingIdx);
       }
     });
 
-    host.addEventListener("pointerleave", () => {
-      originX = null;
-      fired = false;
-    });
+    host.addEventListener("pointerleave", reset);
 
     layout();
   })();
