@@ -453,9 +453,11 @@
     }
 
     /* Row labels for a cropped grid. The clip still has the method names baked
-       into its left band, but that band is trimmed here, so the reader would be
-       looking at eight anonymous rows. Drawn over the stage instead, at exactly
-       one eighth of its height each, so they line up with the grid. */
+       into its left band but that band is trimmed here, so the rows would be
+       anonymous. The legend is a real column beside the stage -- not an overlay
+       -- so the labels get full width ("StepBridge DMD2") and nothing of the
+       picture is covered. It is built here and inserted next to the stage by the
+       caller, below. */
     let legend = null;
     if (legendRows && legendRows.length) {
       legend = document.createElement("div");
@@ -465,11 +467,12 @@
         const row = document.createElement("span");
         row.className = "vplay__legend-row";
         row.textContent = label;
-        row.style.top = (i / legendRows.length) * 100 + "%";
         row.style.height = 100 / legendRows.length + "%";
+        // the rows with a StepBridge prefix get a warm tint, matching zone 02's
+        // "+ StepBridge" badge language
+        if (/^StepBridge/.test(label)) row.classList.add("is-ours");
         legend.appendChild(row);
       });
-      stage.appendChild(legend);
     }
 
     const busy = document.createElement("div");
@@ -527,7 +530,13 @@
     fullBtn.innerHTML = ICON.full;
 
     bar.append(playBtn, time, track, muteBtn, fullBtn);
-    wrap.append(stage, bar);
+
+    /* stage + optional legend column, then the control bar underneath both */
+    const row = document.createElement("div");
+    row.className = "vplay__row";
+    if (legend) row.appendChild(legend);
+    row.appendChild(stage);
+    wrap.append(row, bar);
 
     /* ---- behaviour ---- */
     const setPlayIcon = () => {
@@ -670,8 +679,11 @@
     host.classList.add("is-fit");
     /* Give the dialog the stage's width outright. `fit-content` is not enough:
        the caption paragraph is longer than the stage, so the dialog would grow
-       to fit the text and leave dead black beside the picture. */
-    host.style.width = Math.round(w) + "px";
+       to fit the text and leave dead black beside the picture. When a legend
+       column is present its width is added, since it sits beside the stage. */
+    const legend = host.querySelector(".vplay__legend");
+    const extra = legend ? legend.offsetWidth : 0;
+    host.style.width = Math.round(w) + extra + "px";
   }
 
   function openVideo(src, title, sub, caption, poster, crop, legendRows, source) {

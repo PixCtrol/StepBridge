@@ -2563,42 +2563,53 @@ dialog.is-morphing::backdrop {
   }
 }
 
-/* row labels for a cropped grid, drawn over the stage */
+/* stage + legend row: the legend is a column beside the picture, never over it */
+.vplay__row {
+  display: flex;
+  align-items: stretch;
+  background: #05080f;
+}
+
 .vplay__legend {
-  position: absolute;
-  z-index: 5;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: clamp(62px, 7.4%, 84px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 126px;
+  padding: 2px 12px 2px 14px;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(to bottom, #0a0f18, #070b13);
   pointer-events: none;
-  /* a stronger scrim than looks necessary at first: the legend sits over
-     photographs, and several of these grids are almost white at the left edge */
-  background: linear-gradient(
-    to right,
-    rgba(5, 8, 14, 0.94) 0%,
-    rgba(5, 8, 14, 0.86) 46%,
-    rgba(5, 8, 14, 0.5) 72%,
-    rgba(5, 8, 14, 0) 100%
-  );
 }
 
 .vplay__legend-row {
-  position: absolute;
-  left: 0;
-  right: 8px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: 0.6rem;
   letter-spacing: 0.01em;
   line-height: 1.1;
   text-align: right;
-  color: #e2e9f4;
-  font-weight: 500;
   white-space: nowrap;
-  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+  color: #aebbd0;
+}
+
+/* the StepBridge rows, tinted the way zone 02 marks its own results */
+.vplay__legend-row.is-ours {
+  color: #e8b08a;
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .vplay__legend {
+    width: 92px;
+    padding-inline: 8px;
+  }
+
+  .vplay__legend-row {
+    font-size: 0.5rem;
+  }
 }
 
 /* a dialog that shrink-wraps its player, so no dead black shows at the sides */

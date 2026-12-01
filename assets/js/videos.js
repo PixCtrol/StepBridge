@@ -50,12 +50,12 @@
     "DMD2",
     "rCM",
     "AnyFlow",
-    "SB SMD",
-    "SB DMD",
-    "SB DMD2",
+    "StepBridge SMD",
+    "StepBridge DMD",
+    "StepBridge DMD2",
   ];
   const CAPTION_SEED =
-    "Rows top to bottom: SMD, DMD, DMD2, rCM, AnyFlow, StepBridge-SMD, StepBridge-DMD, StepBridge-DMD2. Columns are five seeds.";
+    "Each row is one method, each column one seed. The StepBridge rows keep the backbone and the sampler of the row above them.";
 
   /* The multi-seed clips carry baked `Seed 1..5` and method-name bands: 190 of
      1638 px across and 52 of 1394 px down, measured on the frames themselves.
