@@ -91,10 +91,15 @@
         (entries) => {
           entries.forEach((entry) => {
             const node = entry.target;
-            if (entry.isIntersecting) POOL.waiting.add(node);
-            else demote(node);
+            if (entry.isIntersecting) {
+              // an element that wrapped in the marquee arrives back here at once
+              cancelDemote(node);
+              if (!POOL.live.has(node)) POOL.waiting.add(node);
+            } else {
+              POOL.waiting.delete(node);
+              demote(node);
+            }
           });
-          // whenever the set of candidates changes, re-pick the best ones
           rebalance();
         },
         { rootMargin: "220px 0px", threshold: 0.01 }
@@ -121,11 +126,14 @@
         (navigator.connection && navigator.connection.saveData === true),
     };
 
+    /* Sized to cover what is actually on screen. The three rows put ~19 tiles
+       in view at 1440 px, so a 12-slot pool left seven of them sitting on their
+       posters -- which is what "some of them never play" looked like. */
     function poolLimit() {
       const vw = window.innerWidth;
-      if (vw < 760) return 3;
-      if (vw < 1180) return 6;
-      return 12;
+      if (vw < 760) return 4;
+      if (vw < 1180) return 10;
+      return 20;
     }
     POOL.limit = poolLimit();
 
@@ -163,56 +171,65 @@
       else v.addEventListener("canplay", go, { once: true });
     }
 
+    /* Deferred demote. A wrap in the marquee looks like an exit followed one
+       frame later by an entry at the far edge, and acting on the exit throws
+       away a warm decoder for nothing. */
+    const GRACE_MS = 1600;
+
     function demote(node) {
-      const v = POOL.live.get(node);
+      if (!node.isConnected) {
+        release(node);
+        return;
+      }
+      if (node._demoteTimer) return;
+      node._demoteTimer = setTimeout(() => {
+        node._demoteTimer = 0;
+        release(node);
+      }, GRACE_MS);
+    }
+
+    function cancelDemote(node) {
+      if (node._demoteTimer) {
+        clearTimeout(node._demoteTimer);
+        node._demoteTimer = 0;
+      }
+    }
+
+    /* The actual teardown: pausing is not enough, the src has to go or the
+       decoder stays resident. */
+    function release(node) {
       POOL.waiting.delete(node);
       node.classList.remove("is-video");
+      const v = node._video;
       if (!v) return;
       POOL.live.delete(node);
       v.pause();
-      // handing the decoder back: pause alone keeps it resident
-      v.removeAttribute("src");
-      v.load();
+      if (v.getAttribute("src")) {
+        v.removeAttribute("src");
+        v.load();
+      }
     }
 
-    /* Keep the pool in step with what is on screen -- but only by the minimum
-       amount.
-
-       The rows drift continuously, so tiles cross the observer's boundary every
-       few seconds. A rebuild-everything approach (demote all, promote the best
-       N) reloads every clip each time it happens: the decoder is handed back,
-       the src is dropped, and the next promotion starts the file from zero. The
-       symptom is a wall that looks frozen at a random frame.
-
-       So: already-promoted tiles keep their slot unless a candidate is clearly
-       more central (SLACK), and only the difference is acted on. */
-    const SLACK = 260; // px of extra tolerance before a live tile is displaced
-
+    /* Fill free slots, nearest the centre first. Deliberately no eviction: a
+       stable live set is worth more than an optimally-placed one, because every
+       eviction costs a reload and is visible. */
     function rebalance() {
-      const candidates = new Set(POOL.waiting);
-      POOL.live.forEach((_, node) => candidates.add(node));
-      if (!candidates.size) return;
+      if (POOL.live.size >= POOL.limit) {
+        // drop stale waiters that have left the document
+        POOL.waiting.forEach((node) => {
+          if (!node.isConnected) POOL.waiting.delete(node);
+        });
+        return;
+      }
+      const free = POOL.limit - POOL.live.size;
+      const ranked = Array.from(POOL.waiting)
+        .filter((node) => node.isConnected && !POOL.live.has(node))
+        .sort((a, b) => centrality(a) - centrality(b));
 
-      const ranked = Array.from(candidates).sort((a, b) => centrality(a) - centrality(b));
-      const want = ranked.slice(0, POOL.limit);
-      const wantSet = new Set(want);
-
-      // give back only the slots that a clearly better candidate should take
-      Array.from(POOL.live.keys()).forEach((liveNode) => {
-        if (wantSet.has(liveNode)) return;
-        const liveD = centrality(liveNode);
-        const better = want.some((n) => !POOL.live.has(n) && centrality(n) < liveD - SLACK);
-        if (better) demote(liveNode);
-      });
-
-      // then fill whatever is free, nearest first
-      for (let i = 0; i < want.length && POOL.live.size < POOL.limit; i += 1) {
-        const node = want[i];
-        if (POOL.live.has(node)) continue;
-        promote(node);
+      for (let i = 0; i < ranked.length && i < free; i += 1) {
+        promote(ranked[i]);
       }
 
-      // drop stale waiters that have left the viewport entirely
       POOL.waiting.forEach((node) => {
         if (!node.isConnected) POOL.waiting.delete(node);
       });
@@ -246,12 +263,79 @@
          clip simply fades in under the same labels when its first frame is
          decoded. That is the whole "smooth" trick -- no black frame, ever. */
       v.addEventListener("playing", () => b.classList.add("is-video"));
+      v.addEventListener("pause", () => b.classList.remove("is-video"));
       v.addEventListener("emptied", () => b.classList.remove("is-video"));
+      v.addEventListener("ended", () => {
+        // `loop` should handle this, but a stalled seek leaves the frame frozen
+        try {
+          v.currentTime = 0;
+        } catch (e) {}
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      });
 
       b.addEventListener("click", () =>
         openLightbox(VID + item.v, item.t, item.m + " \u00b7 " + item.k, CAPTION_PAIR, POS + item.p, null, null, b)
       );
       return b;
+    }
+
+    /* ---- watchdog ------------------------------------------------------
+       Reported symptom: some tiles neither played nor stopped. There was no
+       reconciliation anywhere -- if a play() promise was rejected (tab switch,
+       media-engine hiccup) or a demote was missed, the tile kept whatever state
+       it was left in, holding a decoder while showing a frozen frame.
+
+       This costs one pass every 1.4 s over at most twelve elements, and it makes
+       the pool self-correcting instead of trusting every event to arrive. */
+    let dogTimer = 0;
+    function startWatchdog() {
+      if (dogTimer) return;
+      dogTimer = setInterval(() => {
+        if (document.hidden) return;
+
+        POOL.live.forEach((v, node) => {
+          if (!node.isConnected) {
+            release(node);
+            return;
+          }
+          if (v.paused && v.readyState >= 2) {
+            const p = v.play();
+            if (p && p.catch) p.catch(() => {});
+          }
+          node.classList.toggle("is-video", !v.paused && v.readyState > 2);
+        });
+
+        // a tile showing the video class without holding a slot is a leak
+        document.querySelectorAll(".vmtile.is-video").forEach((node) => {
+          if (!POOL.live.has(node)) node.classList.remove("is-video");
+        });
+
+        /* Re-admit tiles that are on screen but have no decoder.
+
+           This is the case the observer cannot see: a tile that is released
+           while still intersecting never fires another entry event, so nothing
+           ever asks for it back and it sits on its poster for as long as the
+           row keeps it in view. Sweeping here makes coverage a property of the
+           page rather than of event bookkeeping. */
+        if (POOL.live.size < POOL.limit) {
+          const vh = window.innerHeight;
+          let added = false;
+          document.querySelectorAll(".vmtile").forEach((node) => {
+            if (POOL.live.has(node) || POOL.waiting.has(node)) return;
+            const v = node._video;
+            if (!v || v.getAttribute("src")) return;
+            const r = node.getBoundingClientRect();
+            const near =
+              r.right > -120 && r.left < window.innerWidth + 120 && r.bottom > -120 && r.top < vh + 120;
+            if (near) {
+              POOL.waiting.add(node);
+              added = true;
+            }
+          });
+          if (added) rebalance();
+        }
+      }, 1400);
     }
 
     function build(family) {
@@ -265,7 +349,7 @@
       // every tile from the previous build is being thrown away, so their
       // decoders must be handed back before the DOM is replaced
       IO.disconnect();
-      Array.from(POOL.live.keys()).forEach((n) => demote(n));
+      Array.from(POOL.live.keys()).forEach((n) => release(n));
       POOL.waiting.clear();
       host.innerHTML = "";
 
@@ -354,10 +438,12 @@
       }, 220);
     });
 
+    startWatchdog();
+
     // a tab in the background should not keep twelve decoders busy
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        Array.from(POOL.live.keys()).forEach((n) => demote(n));
+        Array.from(POOL.live.keys()).forEach((n) => release(n));
       } else {
         POOL.live.clear();
         Array.from(document.querySelectorAll(".vmtile")).forEach((n) => POOL.waiting.add(n));

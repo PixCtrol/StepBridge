@@ -124,13 +124,70 @@ const liveState = JSON.parse(await evaluate(`(async () => {
     withPoster: tiles.filter((t) => t.querySelector("img")).length,
     playing: playing.length,
     advanced: t0.some((v, i) => t1[i] > v + 0.2),
-    capped: playing.length <= 12,
+    capped: playing.length <= 22,
   });
 })()`));
 check("the wall plays a bounded number of clips at once",
   liveState.playing > 0 && liveState.capped === true && liveState.withPoster === liveState.tiles,
   JSON.stringify(liveState));
 check("those clips are actually advancing", liveState.advanced === true, JSON.stringify(liveState));
+
+check("every tile on screen is actually playing", await evaluate(`(async () => {
+  document.querySelector(".vzone--flow").scrollIntoView({ block: "center" });
+  // give the pool time to fill and the watchdog a pass to sweep
+  const onScreen = () => {
+    const vh = innerHeight;
+    return [...document.querySelectorAll(".vmtile")].filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < vh && r.width > 40;
+    });
+  };
+  const playingOf = (list) => list.filter((t) => {
+    const v = t.querySelector(".vmtile__video");
+    return v && !v.paused && v.readyState > 2;
+  });
+
+  for (let i = 0; i < 40; i += 1) {
+    await new Promise((r) => setTimeout(r, 250));
+    const vis = onScreen();
+    if (vis.length && playingOf(vis).length === vis.length) {
+      return JSON.stringify({ visible: vis.length, playing: vis.length });
+    }
+  }
+  const vis = onScreen();
+  return JSON.stringify({ visible: vis.length, playing: playingOf(vis).length, failed: true });
+})()`));
+const cover = JSON.parse(await evaluate(`(() => {
+  const vh = innerHeight;
+  const vis = [...document.querySelectorAll(".vmtile")].filter((t) => {
+    const r = t.getBoundingClientRect();
+    return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < vh && r.width > 40;
+  });
+  const playing = vis.filter((t) => {
+    const v = t.querySelector(".vmtile__video");
+    return v && !v.paused && v.readyState > 2;
+  });
+  return JSON.stringify({ visible: vis.length, playing: playing.length });
+})()`));
+check("every tile on screen is playing", cover.visible > 0 && cover.playing === cover.visible, JSON.stringify(cover));
+
+check("no decoder is starved", await evaluate(`(async () => {
+  const vids = [...document.querySelectorAll(".vmtile__video")].filter(
+    (v) => v.getAttribute("src") && !v.paused && v.duration
+  );
+  if (!vids.length) return false;
+  const t0 = vids.map((v) => v.currentTime);
+  const w0 = performance.now();
+  await new Promise((r) => setTimeout(r, 2000));
+  const elapsed = (performance.now() - w0) / 1000;
+  let starved = 0;
+  vids.forEach((v, i) => {
+    let d = v.currentTime - t0[i];
+    if (d < 0) d += v.duration; // a loop inside the window is fine
+    if (d < elapsed * 0.6) starved += 1;
+  });
+  return starved === 0;
+})()`));
 
 check("a tile's poster survives losing its decoder", await evaluate(`(async () => {
   const tile = [...document.querySelectorAll(".vmtile")].find((t) =>
