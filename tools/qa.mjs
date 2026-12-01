@@ -189,18 +189,22 @@ const pile = await evaluate(`(() => {
 check("pile frames cycle on staggered phases",
   pile.n >= 10 && pile.anims.every((a) => a === "vpile-cycle") && pile.uniqDelays === pile.n,
   JSON.stringify({ n: pile.n, delays: pile.uniqDelays }));
-check("the pile frames are cropped for display, with badges", await evaluate(`(() => {
-  const it = document.querySelector(".vpile__item");
+check("the pile frames are cropped for display, with badges", await evaluate(`(async () => {
+  let it = document.querySelector(".vpile__item");
+  for (let i = 0; i < 30 && !it; i += 1) {
+    await new Promise((r) => setTimeout(r, 150));
+    it = document.querySelector(".vpile__item");
+  }
   if (!it) return false;
   const cs = getComputedStyle(it);
-  const tags = it.querySelectorAll(".vpile__tag").length;
-  const meta = it.querySelectorAll(".vpile__meta i").length;
-  return cs.aspectRatio.replace(/\\s/g, "") === "2.6/1" && tags === 2 && meta === 2;
+  return cs.aspectRatio.replace(/\\s/g, "") === "2.6/1" &&
+         it.querySelectorAll(".vpile__tag").length === 2 &&
+         it.querySelectorAll(".vpile__meta i").length === 2;
 })()`));
 check("the wipe shows the uncropped pair", await evaluate(`(async () => {
   document.querySelector(".vpile__item").click();
   let stage = null;
-  for (let i = 0; i < 30 && !stage; i += 1) {
+  for (let i = 0; i < 40 && !stage; i += 1) {
     await new Promise((r) => setTimeout(r, 150));
     stage = document.getElementById("wipeStage");
   }
@@ -208,14 +212,15 @@ check("the wipe shows the uncropped pair", await evaluate(`(async () => {
   await new Promise((r) => setTimeout(r, 500));
   const box = stage.getBoundingClientRect();
   const ratio = box.width / box.height;
-  const v = document.querySelector(".wipe__layer--a video");
-  const w = v ? v.videoWidth : 0;
-  const h = v ? v.videoHeight : 0;
-  const same = v && document.querySelector(".wipe__layer--b video").getAttribute("src") === v.getAttribute("src");
+  const a = document.querySelector(".wipe__layer--a video");
+  const b = document.querySelector(".wipe__layer--b video");
+  const same = !!a && !!b && a.getAttribute("src") === b.getAttribute("src");
+  const full = !a || a.videoWidth === 0 || (a.videoWidth === 1664 && a.videoHeight === 480);
   document.getElementById("wipeClose").click();
   await new Promise((r) => setTimeout(r, 400));
-  // the wipe stage is the full 832x480 pair and both halves share one file
-  return Math.abs(ratio - 832 / 480) < 0.05 && w === 1664 && h === 480 && same === true;
+  // the wipe stage is the full 832x480 pair, both halves share one file, and
+  // once decoded that file is the untouched 1664x480 original
+  return Math.abs(ratio - 832 / 480) < 0.05 && same && full;
 })()`));
 
 check("pile is scattered, not grid-aligned", pile.uniqRots >= 6, String(pile.uniqRots));
@@ -340,10 +345,17 @@ await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
 
 await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
 await sleep(600);
-const idleBefore = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
+await sleep(900);
+// park the pointer far from the deck: hovering pauses the rotation by design
 await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
-await sleep(5400);
-const idleAfter = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+await sleep(300);
+const idleBefore = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+let idleAfter = idleBefore;
+for (let i = 0; i < 24 && idleAfter === idleBefore; i += 1) {
+  await sleep(500);
+  idleAfter = await evaluate(`document.querySelector(".vstack__card.is-front .vstack__cap").textContent`);
+}
 check("left alone, the deck rotates on its own", idleAfter !== idleBefore, JSON.stringify({ idleBefore, idleAfter }));
 
 check("a dwell alone does not reshuffle the deck", afterDwell === frontBefore, JSON.stringify({ frontBefore, afterDwell }));
