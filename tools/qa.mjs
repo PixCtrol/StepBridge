@@ -156,9 +156,10 @@ check("the two lower zones match in width and start together",
            Math.abs((f.top - col1.top) - (c.top - col2.top)) < 2 &&
            Math.abs(f.height - c.height) < 60;
   })()`));
-check("the framed plate is square", await evaluate(`(() => {
+check("the plate and the front card are the same box", await evaluate(`(() => {
   const f = document.querySelector(".vframe").getBoundingClientRect();
-  return Math.abs(f.width - f.height) < 2 && f.width > 380;
+  const c = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
+  return Math.abs(f.width - c.width) < 2 && Math.abs(f.height - c.height) < 2 && f.width > 380;
 })()`));
 check("the pile sits inside its plate", await evaluate(`(() => {
   const f = document.querySelector(".vframe").getBoundingClientRect();
@@ -184,7 +185,17 @@ check("the front card dominates its square", await evaluate(`(() => {
   const front = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
   return front.width / host.width > 0.8;
 })()`));
-check("the pile breathes slowly", (await evaluate("parseFloat(getComputedStyle(document.querySelector('.vpile__item')).animationDuration)")) >= 50);
+check("the pile cycles briskly but not frantically", await evaluate(`(() => {
+  const d = parseFloat(getComputedStyle(document.querySelector(".vpile__item")).animationDuration);
+  return d >= 24 && d <= 46;
+})()`));
+check("the plate has both foreground effects", await evaluate(`(() => {
+  const p = document.querySelector(".vpile");
+  const b = getComputedStyle(p, "::before");
+  const a = getComputedStyle(p, "::after");
+  return b.animationName === "vpile-stars" && a.animationName === "vpile-rain" &&
+         Number(a.zIndex) > 10;
+})()`));
 check("the deck has foreground motion", await evaluate(`(() => {
   const before = getComputedStyle(document.querySelector(".vstack"), "::before");
   const after = getComputedStyle(document.querySelector(".vstack"), "::after");

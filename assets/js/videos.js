@@ -211,7 +211,7 @@
       { x: 76, y: 78, w: 22, rot: 5 },
     ];
 
-    const CYCLE = 58; // seconds per frame; slow enough that arrivals read as arrivals
+    const CYCLE = 37; // seconds per frame: brisk, but an arrival still reads as one
 
     /* Phases are assigned through a fixed permutation rather than in slot
        order. Slots are laid out roughly top-to-bottom, so index-order phases
