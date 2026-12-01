@@ -375,16 +375,15 @@ const stack = await evaluate(`(() => {
   const slivers = cards.filter((c) => c.style.pointerEvents === "auto").length;
   return { n: cards.length, front: front.length, slivers, firstTx: cards[1] ? cards[1].style.getPropertyValue("--tx") : "" };
 })()`);
-check("the nudge band starts inside the front card", await evaluate(`(() => {
+check("the nudge band starts at the front card's border", await evaluate(`(() => {
   const edge = document.querySelector(".vstack__edge");
   const front = document.querySelector(".vstack__card.is-front");
   if (!edge || !front) return false;
   const er = edge.getBoundingClientRect();
   const fr = front.getBoundingClientRect();
-  const inset = fr.right - er.left;
-  // a positive inset means the zone begins before the card's border, so the
-  // reader can nudge while still over the card
-  return inset > 20 && er.width > 60 && er.right >= fr.right;
+  // the exposed edge is the region that answers: the band must begin exactly at
+  // the front card's right border, not inside it
+  return Math.abs(er.left - fr.right) < 2 && er.width > 40 && er.right >= fr.right;
 })()`));
 
 await evaluate(`document.querySelector(".vzone--stack").scrollIntoView({ block: "center" })`);
@@ -434,9 +433,8 @@ check("the induction band reaches past the rightmost card", await evaluate(`(() 
   const front = document.querySelector(".vstack__card.is-front").getBoundingClientRect();
   const cards = [...document.querySelectorAll(".vstack__card")].map((c) => c.getBoundingClientRect());
   const maxRight = Math.max(...cards.map((r) => r.right));
-  // it starts *inside* the front card (so a nudge works without aiming at the
-  // border) and ends at the rightmost card
-  return er.left < front.right - 20 &&
+  // starts at the front card's border and ends at the rightmost card's border
+  return Math.abs(er.left - front.right) < 2 &&
          Math.abs(er.right - maxRight) < 2 &&
          er.height > front.height * 0.9 &&
          Number(getComputedStyle(e).zIndex) > 10;
@@ -640,8 +638,17 @@ const cropTest = await evaluate(`(async () => {
     }
   }
   if (!el) return "null";
-  await new Promise((r) => setTimeout(r, 400));
-  const stage = el.getBoundingClientRect();
+  // wait for the ratio to settle; a cold fetch briefly shows the default shape
+  let stage = el.getBoundingClientRect();
+  for (let i = 0; i < 20; i += 1) {
+    const r = el.getBoundingClientRect();
+    if (Math.abs(r.width / r.height - 1.078) < 0.01) {
+      stage = r;
+      break;
+    }
+    await new Promise((r2) => setTimeout(r2, 150));
+    stage = el.getBoundingClientRect();
+  }
   const poster = document.querySelector(".vplay__poster");
   const crop = document.querySelector(".vplay__crop");
   document.querySelector("#lbClose").click();
