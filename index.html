@@ -304,51 +304,26 @@
         </div>
       </div>
 
-      <div class="vduo">
-        <!-- ---------- 02 : wipe ---------- -->
-        <div class="vzone vzone--wipe reveal">
-          <div class="vzone__bar">
-            <span class="vzone__num">02</span>
-            <h3 class="vzone__title">Four-step vs. two-step</h3>
-          </div>
-
-          <div class="wipe" id="wipeStage" tabindex="0" role="slider"
-               aria-label="Drag to compare the four-step model with our two-step result"
-               aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-            <div class="wipe__layer wipe__layer--a">
-              <video muted loop playsinline preload="none" aria-label="Four-step reference"></video>
-            </div>
-            <div class="wipe__layer wipe__layer--b" id="wipeLayerB">
-              <video muted loop playsinline preload="none" aria-label="Two-step StepBridge result"></video>
-            </div>
-
-            <span class="wipe__tag wipe__tag--l">4-step</span>
-            <span class="wipe__tag wipe__tag--r">2-step &middot; StepBridge</span>
-
-            <div class="wipe__handle" id="wipeHandle" aria-hidden="true">
-              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 6 5 6M15 6l5 6-5 6"/></svg></i>
-            </div>
-
-            <button class="wipe__flip" id="wipeFlip" type="button" title="Swap sides">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
-            </button>
-          </div>
-
-          <p class="wipe__caption" id="wipeTitle">&nbsp;</p>
-
-          <div class="wchips" id="wipeChips" role="group" aria-label="Choose a family"></div>
-          <div class="wstrip" id="wipeStrip" role="group" aria-label="Choose a prompt"></div>
+      <!-- ---------- 02 : photo wall ---------- -->
+      <div class="vzone vzone--wall reveal">
+        <div class="vzone__bar">
+          <span class="vzone__num">02</span>
+          <h3 class="vzone__title">Four-step reference vs. our two-step</h3>
+          <span class="vzone__sub">same prompt, same seed &middot; click a frame to wipe between them</span>
         </div>
+        <div class="wwall" id="wallGrid"></div>
+        <p class="vdeck__hint">hover to lift &middot; click to open the wipe comparison</p>
+      </div>
 
-        <!-- ---------- 03 : fanned deck ---------- -->
-        <div class="vzone vzone--deck reveal">
-          <div class="vzone__bar">
-            <span class="vzone__num">03</span>
-            <h3 class="vzone__title">Across five seeds</h3>
-          </div>
-          <div class="vdeck" id="deckHand"></div>
-          <p class="vdeck__hint">the first card is on top &middot; hover to draw one &middot; click to open it full size</p>
+      <!-- ---------- 03 : fanned deck ---------- -->
+      <div class="vzone vzone--deck reveal">
+        <div class="vzone__bar">
+          <span class="vzone__num">03</span>
+          <h3 class="vzone__title">Across five seeds</h3>
+          <span class="vzone__sub">eight methods &times; five seeds &middot; one prompt per card</span>
         </div>
+        <div class="vdeck" id="deckHand"></div>
+        <p class="vdeck__hint">the first card is on top &middot; hover to draw one &middot; click to open it full size</p>
       </div>
 
     </div>
@@ -1678,6 +1653,45 @@
     </div>
     <div class="lightbox__media" id="lbMedia"></div>
     <div class="lightbox__caption" id="lbCaption"></div>
+  </div>
+</dialog>
+
+<!-- wipe comparison: the frame-accurate view behind the photo wall -->
+<dialog class="wdlg" id="wipeDialog" aria-label="Four-step versus two-step comparison">
+  <div class="wdlg__inner">
+    <div class="wdlg__head">
+      <div class="wdlg__meta">
+        <div class="wdlg__title" id="wipeTitle"></div>
+        <div class="wdlg__sub" id="wipeSub"></div>
+      </div>
+      <button class="lightbox__close" id="wipeClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="wipe" id="wipeStage" tabindex="0" role="slider"
+         aria-label="Drag to wipe between the four-step model and our two-step result"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+      <div class="wipe__layer wipe__layer--a">
+        <video muted loop playsinline preload="auto" aria-label="Four-step reference"></video>
+      </div>
+      <div class="wipe__layer wipe__layer--b" id="wipeLayerB">
+        <video muted loop playsinline preload="auto" aria-label="Two-step StepBridge result"></video>
+      </div>
+      <span class="wipe__tag wipe__tag--l">4-step</span>
+      <span class="wipe__tag wipe__tag--r">2-step &middot; StepBridge</span>
+      <div class="wipe__handle" id="wipeHandle" aria-hidden="true">
+        <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 6 5 6M15 6l5 6-5 6"/></svg></i>
+      </div>
+      <button class="wipe__flip" id="wipeFlip" type="button" title="Swap sides" aria-label="Swap sides">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
+      </button>
+    </div>
+
+    <p class="wdlg__cap">Drag the divider &mdash; left of the line is the four-step model, right of it is the same
+      family after StepBridge at two evaluations. Both halves come from one file, so they never drift out of sync.</p>
+
+    <div class="wstrip" id="wipeStrip" role="group" aria-label="Other prompts in this family"></div>
   </div>
 </dialog>
 

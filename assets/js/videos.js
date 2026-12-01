@@ -78,12 +78,12 @@
       group: "all",
       set: 0,
       playing: true,
-      hover: false,
       visible: false,
       elapsed: 0,
       last: 0,
       raf: 0,
       tiles: [],
+      pinned: -1, // slot frozen under the pointer
     };
 
     // Backbone only. Six method filters asked the reader to hold a taxonomy in
@@ -152,6 +152,30 @@
       tile.video.addEventListener("playing", () => tile.frame.classList.add("is-live"));
       tile.video.addEventListener("emptied", () => tile.frame.classList.remove("is-live"));
 
+      /* Pinning: the tile under the pointer keeps the clip it is showing while
+         the other eight move on. Freezing the whole row would stall the page;
+         freezing the whole tile (including its video) would hide the motion the
+         comparison is about -- so only the *rotation* is held. */
+      const pin = () => {
+        if (state.pinned === i) return;
+        state.pinned = i;
+        fig.classList.add("is-pinned");
+      };
+      const unpin = () => {
+        if (state.pinned !== i) return;
+        state.pinned = -1;
+        fig.classList.remove("is-pinned");
+        // rejoin the current set immediately instead of waiting for the timer
+        const back = itemAt(state.set, i);
+        if (back && tile.item !== back) paintTile(tile, back);
+      };
+      fig.addEventListener("pointerenter", pin);
+      fig.addEventListener("pointerleave", unpin);
+      fig.addEventListener("focusin", pin);
+      fig.addEventListener("focusout", (e) => {
+        if (!fig.contains(e.relatedTarget)) unpin();
+      });
+
       wall.appendChild(fig);
       state.tiles.push(tile);
     }
@@ -192,6 +216,7 @@
           t.video.pause();
           return;
         }
+        if (slot === state.pinned && t.item) return; // held under the pointer
         paintTile(t, item);
       });
       if (pageEl) {
@@ -276,13 +301,6 @@
     prevBtn && prevBtn.addEventListener("click", () => goTo(state.set - 1));
     nextBtn && nextBtn.addEventListener("click", () => goTo(state.set + 1));
 
-    root.addEventListener("mouseenter", () => {
-      state.hover = true;
-    });
-    root.addEventListener("mouseleave", () => {
-      state.hover = false;
-      state.elapsed = 0;
-    });
     root.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
       if (!wall.contains(document.activeElement) && document.activeElement !== root) return;
@@ -293,7 +311,7 @@
     function loop(now) {
       const dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 0.016;
       state.last = now;
-      const stalled = !state.playing || state.hover || !state.visible || reduceMotion;
+      const stalled = !state.playing || !state.visible || reduceMotion;
       if (!stalled) {
         state.elapsed += dt * 1000;
         if (state.elapsed >= DWELL) goTo(state.set + 1);
@@ -356,65 +374,124 @@
   })();
 
   /* ====================================================================== */
-  /* 02 · wipe                                                              */
+  /* 02 · photo wall + wipe dialog                                          */
   /*                                                                        */
-  /* The clip is a baked pair: the left 832x480 is the four-step model, the  */
-  /* right half is ours at two steps. Both halves come from one file, so they*/
-  /* share a timeline to the frame -- that is what a wipe can exploit and a  */
-  /* grid of small side-by-side pairs cannot.                                */
+  /* The wall is for browsing: every comparison visible at once, no controls. */
+  /* A wipe needs one clip at full size to be useful, so it lives in a        */
+  /* dialog that a wall frame opens. Same trick either way: both halves come   */
+  /* from one file, so they can never drift out of sync.                      */
   /* ====================================================================== */
 
-  (function wipe() {
-    const stage = document.getElementById("wipeStage");
-    if (!stage) return;
+  (function wall() {
+    const grid = document.getElementById("wallGrid");
+    const dlg = document.getElementById("wipeDialog");
+    if (!grid) return;
 
+    /* ---------- the wall ---------- */
+    DATA.four.forEach((item) => {
+      const card = el("button", "wframe");
+      card.type = "button";
+      card.title = item.t;
+      card.innerHTML =
+        '<img src="' + POS + item.p + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="wframe__tag wframe__tag--l">4-step</span>' +
+        '<span class="wframe__tag wframe__tag--r">2-step</span>' +
+        '<span class="wframe__cap">' + item.t + "</span>" +
+        '<span class="wframe__zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg></span>';
+      card.addEventListener("click", () => openWipe(item));
+      grid.appendChild(card);
+    });
+
+    /* ---------- the wipe ---------- */
+    if (!dlg) return;
+
+    const stage = document.getElementById("wipeStage");
     const vidA = stage.querySelector(".wipe__layer--a video");
     const vidB = stage.querySelector(".wipe__layer--b video");
     const layerB = document.getElementById("wipeLayerB");
     const handle = document.getElementById("wipeHandle");
     const flipBtn = document.getElementById("wipeFlip");
     const titleEl = document.getElementById("wipeTitle");
-    const chips = document.getElementById("wipeChips");
+    const subEl = document.getElementById("wipeSub");
     const strip = document.getElementById("wipeStrip");
 
-    const FAMILIES = [
-      ["all", "All"],
-      ["SMD", "SMD"],
-      ["DMD", "DMD"],
-      ["DMD2", "DMD2"],
-      ["ADV", "ADV"],
-      ["rCM", "rCM"],
-    ];
+    const state = { index: 0, pos: 50, drag: false };
 
-    const state = { family: "all", list: DATA.four, index: 0, pos: 50, drag: false };
-
-    function listFor(family) {
-      return family === "all" ? DATA.four : DATA.four.filter((x) => x.k === family);
+    function familyOf(item) {
+      return DATA.four.filter((x) => x.k === item.k && x.m === item.m);
     }
 
     function setPos(p) {
-      state.pos = Math.max(2, Math.min(98, p));
+      state.pos = Math.max(1, Math.min(99, p));
       layerB.style.clipPath = "inset(0 0 0 " + state.pos + "%)";
       handle.style.left = state.pos + "%";
       stage.setAttribute("aria-valuenow", String(Math.round(state.pos)));
     }
 
-    function playBoth() {
-      const v = VID + state.list[state.index].v;
-      if (vidA.src.indexOf(v) === -1) {
-        vidA.src = v;
-        vidB.src = v;
-        vidA.load();
-        vidB.load();
-      }
+    function load(list, i) {
+      const item = list[i % list.length];
+      state.list = list;
+      state.index = i % list.length;
+
+      const src = VID + item.v;
+      [vidA, vidB].forEach((v) => {
+        if (v.getAttribute("src") !== src) v.src = src;
+      });
       const go = () => {
         vidA.play().catch(() => {});
         vidB.play().catch(() => {});
       };
       go();
-      // the second element starts a moment later; nudge it onto the first one
       vidA.addEventListener("loadeddata", go, { once: true });
+
+      titleEl.textContent = item.t;
+      subEl.textContent = item.m + " \u00b7 " + item.k + " \u00b7 4-step reference vs. 2-step StepBridge";
+
+      Array.from(strip.children).forEach((c, k) => c.classList.toggle("is-active", k === state.index));
     }
+
+    function openWipe(item) {
+      const list = familyOf(item);
+      const idx = Math.max(0, list.findIndex((x) => x.v === item.v));
+
+      strip.innerHTML = "";
+      list.forEach((it, k) => {
+        const b = el("button", "wthumb");
+        b.type = "button";
+        b.title = it.t;
+        b.innerHTML = '<img src="' + POS + it.p + '" alt="" decoding="async">';
+        b.addEventListener("click", () => load(list, k));
+        strip.appendChild(b);
+      });
+
+      setPos(50);
+      load(list, idx);
+
+      if (modal(dlg)) dlg.showModal();
+      else dlg.setAttribute("open", "");
+      document.body.classList.add("no-scroll");
+      stage.focus({ preventScroll: true });
+    }
+
+    function closeWipe() {
+      vidA.pause();
+      vidB.pause();
+      dlg.close();
+      document.body.classList.remove("no-scroll");
+    }
+
+    function modal(node) {
+      return typeof node.showModal === "function";
+    }
+
+    document.getElementById("wipeClose").addEventListener("click", closeWipe);
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) closeWipe();
+    });
+    dlg.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeWipe();
+    });
 
     /* keep the two halves on the same frame, or the comparison lies */
     vidA.addEventListener("timeupdate", () => {
@@ -424,63 +501,11 @@
       }
     });
 
-    function load(i, scroll) {
-      state.index = (i + state.list.length) % state.list.length;
-      const item = state.list[state.index];
-      playBoth();
-      titleEl.textContent = item.t;
-      Array.from(strip.children).forEach((c, k) =>
-        c.classList.toggle("is-active", k === state.index)
-      );
-      if (scroll) {
-        const active = strip.children[state.index];
-        if (active) {
-          strip.scrollTo({ left: active.offsetLeft - strip.clientWidth / 2 + active.offsetWidth / 2, behavior: "smooth" });
-        }
-      }
-    }
-
-    function buildStrip() {
-      strip.innerHTML = "";
-      state.list.forEach((item, i) => {
-        const b = el("button", "wthumb");
-        b.type = "button";
-        b.title = item.t;
-        // eager: these are ~66 px thumbnails that sit in a horizontally
-        // scrolling strip, where lazy loading would leave the tail blank until
-        // the user happened to scroll it into view
-        b.innerHTML = '<img src="' + POS + item.p + '" alt="" decoding="async">';
-        b.addEventListener("click", () => load(i));
-        strip.appendChild(b);
-      });
-    }
-
-    function buildChips() {
-      FAMILIES.forEach(([key, label]) => {
-        const count = listFor(key).length;
-        if (!count) return;
-        const b = el("button", "chip");
-        b.type = "button";
-        b.dataset.family = key;
-        b.textContent = label;
-        b.title = count + " clips";
-        b.classList.toggle("is-active", key === state.family);
-        b.addEventListener("click", () => {
-          Array.from(chips.children).forEach((c) => c.classList.toggle("is-active", c === b));
-          state.family = key;
-          state.list = listFor(key);
-          buildStrip();
-          load(0);
-        });
-        chips.appendChild(b);
-      });
-    }
-
-    /* ---- drag to wipe ---- */
-    function posFromEvent(e) {
+    /* drag to wipe */
+    const posFromEvent = (e) => {
       const r = stage.getBoundingClientRect();
       return ((e.clientX - r.left) / r.width) * 100;
-    }
+    };
 
     stage.addEventListener("pointerdown", (e) => {
       if (e.target.closest(".wipe__flip")) return;
@@ -490,56 +515,27 @@
       e.preventDefault();
     });
     stage.addEventListener("pointermove", (e) => {
-      if (!state.drag) return;
-      setPos(posFromEvent(e));
+      if (state.drag) setPos(posFromEvent(e));
     });
-    const stop = (e) => {
+    const stopDrag = (e) => {
       state.drag = false;
       try {
         stage.releasePointerCapture(e.pointerId);
       } catch (_) {}
     };
-    stage.addEventListener("pointerup", stop);
-    stage.addEventListener("pointercancel", stop);
-    stage.addEventListener("pointerleave", () => {
-      state.drag = false;
-    });
+    stage.addEventListener("pointerup", stopDrag);
+    stage.addEventListener("pointercancel", stopDrag);
 
     stage.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
-      setPos(state.pos + (e.key === "ArrowRight" ? 6 : -6));
+      setPos(state.pos + (e.key === "ArrowRight" ? 4 : -4));
     });
 
-    flipBtn && flipBtn.addEventListener("click", (e) => {
+    flipBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      setPos(state.pos > 50 ? 4 : 96);
+      setPos(state.pos > 50 ? 3 : 97);
     });
-
-    buildChips();
-    buildStrip();
-    setPos(50);
-    load(0);
-
-    /* only fetch while visible, and never autoplay off-screen */
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              if (vidA.getAttribute("src")) {
-                vidA.play().catch(() => {});
-                vidB.play().catch(() => {});
-              }
-            } else {
-              vidA.pause();
-              vidB.pause();
-            }
-          });
-        },
-        { threshold: 0.1 }
-      ).observe(stage);
-    }
   })();
 
   /* ====================================================================== */
@@ -591,7 +587,7 @@
       // Everything after it fans to the right and drops behind, so the stack
       // reads as "this one first, then the rest of the hand".
       const cw = cards[0].offsetWidth || 190;
-      const gap = cw * 0.16;
+      const gap = cw * 0.2;
       const tilt = 5.4;
       const mid = (n - 1) / 2;
 
@@ -607,13 +603,13 @@
         if (active >= 0) {
           if (i === active) {
             rot = 0;
-            ty = -Math.max(26, cw * 0.16);
-            sc = 1.24;
+            ty = -Math.max(26, cw * 0.14);
+            sc = 1.4;
             z = 60;
           } else {
             // neighbours step aside so the drawn card is not covered
             const side = i < active ? -1 : 1;
-            tx += side * gap * 0.34;
+            tx += side * gap * 0.42;
             ty += 5;
             sc = 0.97;
             z = n - i;

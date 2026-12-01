@@ -79,9 +79,8 @@ const mCounts = { two: manifest.two.length, four: manifest.four.length, seed: ma
 check("gallery manifest loaded", mCounts.two === 37 && mCounts.four === 21 && mCounts.seed === 7, JSON.stringify(mCounts));
 check("grid renders nine tiles", (await evaluate("document.querySelectorAll('#gridWall .vtile').length")) === 9);
 check("grid has three backbone chips", (await evaluate("document.querySelectorAll('#gridChips .chip').length")) === 3, await evaluate("[...document.querySelectorAll('#gridChips .chip')].map(c=>c.textContent).join(',')"));
-check("wipe stage present", (await evaluate("!!document.querySelector('#wipeStage .wipe__layer--b video')")) === true);
-check("wipe strip lists every four-step clip", (await evaluate("document.querySelectorAll('#wipeStrip .wthumb').length")) === 21, "");
-check("duo is two columns", (await evaluate("getComputedStyle(document.querySelector('.vduo')).gridTemplateColumns.split(' ').length")) === 2);
+check("wall renders every four-step clip", (await evaluate("document.querySelectorAll('#wallGrid .wframe').length")) === 21, "");
+check("wipe dialog exists and starts closed", (await evaluate("document.getElementById('wipeDialog').open")) === false);
 check("deck renders seven cards", (await evaluate("document.querySelectorAll('#deckHand .vdeck__card').length")) === 7);
 check("old cinema wall is gone", (await evaluate("document.querySelectorAll('.cinema, .tile').length")) === 0);
 
@@ -150,20 +149,32 @@ const deckHover = await evaluate(`(async () => {
 check("deck fans on hover", deckHover.front === true && deckHover.dimmed === deckHover.total - 1 && parseFloat(deckHover.after) > parseFloat(deckHover.before), JSON.stringify(deckHover));
 
 const wipeDrag = await evaluate(`(async () => {
-  const stage = document.getElementById("wipeStage");
+  document.querySelector("#wallGrid .wframe").click();
+  await new Promise((r) => setTimeout(r, 500));
+  const dlg = document.getElementById("wipeDialog");
+  const opened = dlg.open === true;
+
   const layer = document.getElementById("wipeLayerB");
   const before = layer.style.clipPath;
+  const stage = document.getElementById("wipeStage");
   const r = stage.getBoundingClientRect();
   stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + r.width * 0.2, pointerId: 1 }));
   stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
   stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: r.left + r.width * 0.8, pointerId: 1 }));
-  await new Promise((res) => setTimeout(res, 200));
+  await new Promise((res) => setTimeout(res, 220));
   const after = layer.style.clipPath;
-  const both = [document.querySelector(".wipe__layer--a video"), document.querySelector(".wipe__layer--b video")];
-  const sameSrc = both[0].getAttribute("src") && both[0].getAttribute("src") === both[1].getAttribute("src");
-  return { before, after, sameSrc, thumbs: document.querySelectorAll("#wipeStrip .wthumb").length };
+
+  const [a, b] = [document.querySelector(".wipe__layer--a video"), layer.querySelector("video")];
+  const sameSrc = a.getAttribute("src") && a.getAttribute("src") === b.getAttribute("src");
+  const thumbs = document.querySelectorAll("#wipeStrip .wthumb").length;
+
+  document.getElementById("wipeClose").click();
+  await new Promise((res) => setTimeout(res, 300));
+  const closed = dlg.open === false;
+
+  return { opened, before, after, sameSrc, thumbs, closed };
 })()`);
-check("wipe drags and the two halves share one file", wipeDrag.before !== wipeDrag.after && wipeDrag.sameSrc === true && wipeDrag.thumbs === 21, JSON.stringify(wipeDrag));
+check("wipe opens, drags, and closes", wipeDrag.opened && wipeDrag.before !== wipeDrag.after && wipeDrag.sameSrc === true && wipeDrag.thumbs > 0 && wipeDrag.closed, JSON.stringify(wipeDrag));
 
 const labelRow = await evaluate(`(() => {
   const tile = document.querySelector('#gridWall .vtile');
@@ -190,6 +201,43 @@ const advanced = await evaluate(`(async () => {
   return { before, after: document.querySelector('#gridPage').textContent, t0, t1: document.querySelector('#gridWall .vtile__title').textContent };
 })()`);
 check("set paging advances the grid", advanced.before !== advanced.after && advanced.t0 !== advanced.t1, JSON.stringify(advanced));
+
+const hoverKeepsGoing = await evaluate(`(async () => {
+  const gal = document.querySelector(".vgal");
+  gal.scrollIntoView();
+  await new Promise((r) => setTimeout(r, 900));
+  const bar = document.getElementById("gridProgress");
+  const before = getComputedStyle(bar).transform;
+  gal.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }));
+  const tile = document.querySelector("#gridWall .vtile");
+  tile.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 1400));
+  const after = getComputedStyle(bar).transform;
+  tile.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+  return { before, after, moved: before !== after };
+})()`);
+check("hovering does not pause the carousel", hoverKeepsGoing.moved === true, JSON.stringify(hoverKeepsGoing));
+
+const pinTest = await evaluate(`(async () => {
+  const tiles = [...document.querySelectorAll("#gridWall .vtile")];
+  const t2 = tiles[2];
+  const before = t2.querySelector(".vtile__title").textContent;
+  t2.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 120));
+  const pinned = t2.classList.contains("is-pinned");
+  const others = tiles.filter((t) => t !== t2 && t.classList.contains("is-pinned")).length;
+  document.getElementById("gridNext").click();
+  await new Promise((r) => setTimeout(r, 900));
+  const held = t2.querySelector(".vtile__title").textContent;
+  const moving = tiles.filter((t) => t !== t2).map((t) => t.querySelector(".vtile__title").textContent);
+  t2.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false }));
+  await new Promise((r) => setTimeout(r, 500));
+  const rejoined = t2.querySelector(".vtile__title").textContent;
+  return { pinned, others, before, held, rejoined, changedOthers: moving.some((x) => x !== before) };
+})()`);
+check("hovered tile is pinned while the rest rotate",
+  pinTest.pinned === true && pinTest.others === 0 && pinTest.held === pinTest.before && pinTest.rejoined !== pinTest.before,
+  JSON.stringify(pinTest));
 
 const chipFilter = await evaluate(`(async () => {
   document.querySelector('#gridChips .chip[data-group="14B"]').click();
