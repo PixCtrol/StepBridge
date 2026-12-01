@@ -98,55 +98,54 @@ check("rows drift slowly", rows.dur.every((d) => d > 150), JSON.stringify(rows.d
 check("every drifting tile keeps its caption and badges",
   (await evaluate("document.querySelectorAll('.vmtile__meta').length")) === rows.tiles &&
   (await evaluate("document.querySelectorAll('.vmtile__k i').length")) === rows.tiles * 2);
-check("zone 01 tiles are real video, with a poster underneath", await evaluate(`(async () => {
-  document.querySelector(".vzone--flow").scrollIntoView({ block: "center" });
-  await new Promise((r) => setTimeout(r, 2600));
-  const tiles = [...document.querySelectorAll(".vmtile")];
-  const live = tiles.filter((t) => t.classList.contains("is-video"));
-  const playing = tiles.filter((t) => {
-    const v = t.querySelector(".vmtile__video");
-    return v && !v.paused && v.readyState > 2;
-  });
-  return JSON.stringify({
-    tiles: tiles.length,
-    withPoster: tiles.filter((t) => t.querySelector("img")).length,
-    live: live.length,
-    playing: playing.length,
-  });
-})()`));
+/* The pool fills asynchronously: each promoted tile has to fetch its clip. On a
+   cold cache over the network that is a few seconds for twelve files, so wait
+   for the state rather than assuming a fixed delay. */
 const liveState = JSON.parse(await evaluate(`(async () => {
   document.querySelector(".vzone--flow").scrollIntoView({ block: "center" });
-  await new Promise((r) => setTimeout(r, 2200));
-  const tiles = [...document.querySelectorAll(".vmtile")];
-  const playing = tiles.filter((t) => {
-    const v = t.querySelector(".vmtile__video");
-    return v && !v.paused && v.readyState > 2;
-  });
+  const playingOf = () =>
+    [...document.querySelectorAll(".vmtile")].filter((t) => {
+      const v = t.querySelector(".vmtile__video");
+      return v && !v.paused && v.readyState > 2;
+    });
+
+  let playing = playingOf();
+  for (let i = 0; i < 40 && playing.length === 0; i += 1) {
+    await new Promise((r) => setTimeout(r, 250));
+    playing = playingOf();
+  }
   const t0 = playing.map((t) => t.querySelector(".vmtile__video").currentTime);
-  await new Promise((r) => setTimeout(r, 900));
+  await new Promise((r) => setTimeout(r, 1000));
   const t1 = playing.map((t) => t.querySelector(".vmtile__video").currentTime);
+  const tiles = [...document.querySelectorAll(".vmtile")];
+
   return JSON.stringify({
     tiles: tiles.length,
     withPoster: tiles.filter((t) => t.querySelector("img")).length,
     playing: playing.length,
     advanced: t0.some((v, i) => t1[i] > v + 0.2),
+    capped: playing.length <= 12,
   });
 })()`));
 check("the wall plays a bounded number of clips at once",
-  liveState.playing > 0 && liveState.playing <= 12 && liveState.withPoster === liveState.tiles,
+  liveState.playing > 0 && liveState.capped === true && liveState.withPoster === liveState.tiles,
   JSON.stringify(liveState));
 check("those clips are actually advancing", liveState.advanced === true, JSON.stringify(liveState));
 
-check("a lost decoder falls back to the poster", await evaluate(`(async () => {
-  const tile = [...document.querySelectorAll(".vmtile")].find((t) => t.classList.contains("is-video"));
+check("a tile's poster survives losing its decoder", await evaluate(`(async () => {
+  const tile = [...document.querySelectorAll(".vmtile")].find((t) =>
+    t.querySelector(".vmtile__video")?.getAttribute("src")
+  );
   if (!tile) return false;
   const v = tile.querySelector(".vmtile__video");
   v.pause();
   v.removeAttribute("src");
   v.load();
   await new Promise((r) => setTimeout(r, 300));
-  // the poster is a separate element and was never touched
-  return !!tile.querySelector("img") && tile.querySelector("img").complete;
+  const img = tile.querySelector("img");
+  // the poster is a separate element and was never touched, so the tile still
+  // has something to show and no black frame appears
+  return !!img && img.complete && img.naturalWidth > 0;
 })()`));
 
 check("rows stop at the section column edge",

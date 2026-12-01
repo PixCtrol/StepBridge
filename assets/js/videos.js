@@ -159,25 +159,49 @@
       // handing the decoder back: pause alone keeps it resident
       v.removeAttribute("src");
       v.load();
-      // fill the freed slot with the most central waiter
-      let best = null;
-      let bestD = Infinity;
-      POOL.waiting.forEach((n) => {
-        const d = centrality(n);
-        if (d < bestD) {
-          bestD = d;
-          best = n;
-        }
-      });
-      if (best) promote(best);
     }
 
-    // rebuild the pool from scratch: most central first, everything else waits
+    /* Keep the pool in step with what is on screen -- but only by the minimum
+       amount.
+
+       The rows drift continuously, so tiles cross the observer's boundary every
+       few seconds. A rebuild-everything approach (demote all, promote the best
+       N) reloads every clip each time it happens: the decoder is handed back,
+       the src is dropped, and the next promotion starts the file from zero. The
+       symptom is a wall that looks frozen at a random frame.
+
+       So: already-promoted tiles keep their slot unless a candidate is clearly
+       more central (SLACK), and only the difference is acted on. */
+    const SLACK = 260; // px of extra tolerance before a live tile is displaced
+
     function rebalance() {
-      const all = Array.from(POOL.waiting).concat(Array.from(POOL.live.keys()));
-      all.sort((a, b) => centrality(a) - centrality(b));
-      all.forEach((node) => demote(node));
-      all.slice(0, POOL.limit).forEach((node) => promote(node));
+      const candidates = new Set(POOL.waiting);
+      POOL.live.forEach((_, node) => candidates.add(node));
+      if (!candidates.size) return;
+
+      const ranked = Array.from(candidates).sort((a, b) => centrality(a) - centrality(b));
+      const want = ranked.slice(0, POOL.limit);
+      const wantSet = new Set(want);
+
+      // give back only the slots that a clearly better candidate should take
+      Array.from(POOL.live.keys()).forEach((liveNode) => {
+        if (wantSet.has(liveNode)) return;
+        const liveD = centrality(liveNode);
+        const better = want.some((n) => !POOL.live.has(n) && centrality(n) < liveD - SLACK);
+        if (better) demote(liveNode);
+      });
+
+      // then fill whatever is free, nearest first
+      for (let i = 0; i < want.length && POOL.live.size < POOL.limit; i += 1) {
+        const node = want[i];
+        if (POOL.live.has(node)) continue;
+        promote(node);
+      }
+
+      // drop stale waiters that have left the viewport entirely
+      POOL.waiting.forEach((node) => {
+        if (!node.isConnected) POOL.waiting.delete(node);
+      });
     }
 
     function tile(item) {
