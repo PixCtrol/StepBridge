@@ -376,7 +376,7 @@ runs end to end. Scoring uses the public [VBench](https://github.com/Vchitect/VB
 
 ## 📜 License
 
-Code, checkpoints and materials are released under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial use only**, with attribution, and derivatives under the same license. For commercial licensing, see [Contact](#-contact). Third-party components (the Wan2.1 base models; the SMD, DMD, DMD2, ADV and rCM checkpoints and code) remain under their original licenses.
+Code, checkpoints and materials are released under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial use only**, with attribution, and derivatives under the same license. For commercial licensing, see [Contact](#-contact). Third-party components (the Wan2.1 base models; the SMD, DMD, DMD2, ADV and rCM checkpoints and code) remain under their original licenses. The full text, including the third-party notices, is in [LICENSE](LICENSE).
 
 ---
 
