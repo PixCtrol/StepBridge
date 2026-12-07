@@ -3,8 +3,8 @@
   <h1>StepBridge · Project Page</h1>
   <p><b>Unifying Trajectory and Distribution Supervision<br>for Efficient Two-Step Diffusion Generation</b></p>
   <p>
-    <a href="https://visualgenmi.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/LIVE-Project%20Page-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Live site"></a>
-    <a href="https://github.com/VisualGenMi/StepBridge"><img src="https://img.shields.io/badge/CODE-Repository-181717?style=for-the-badge&labelColor=0a0f1c&logo=github&logoColor=white" alt="Code"></a>
+    <a href="https://pixctrol.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/LIVE-Project%20Page-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Live site"></a>
+    <a href="https://github.com/PixCtrol/StepBridge"><img src="https://img.shields.io/badge/CODE-Repository-181717?style=for-the-badge&labelColor=0a0f1c&logo=github&logoColor=white" alt="Code"></a>
   <a href="https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA"><img src="https://img.shields.io/badge/WEIGHTS-HuggingFace-ffcc4d?style=for-the-badge&labelColor=0a0f1c&logo=huggingface&logoColor=white" alt="Weights on Hugging Face"></a>
   </p>
   <p>
@@ -70,8 +70,8 @@ No `npm install`, no build step, no framework. Edit the file, refresh.
 
 | | |
 | --- | --- |
-| **Live site** | <https://visualgenmi.github.io/StepBridge-Page/> |
-| **Code** | <https://github.com/VisualGenMi/StepBridge> |
+| **Live site** | <https://pixctrol.github.io/StepBridge-Page/> |
+| **Code** | <https://github.com/PixCtrol/StepBridge> |
 | **Weights** | <https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA> |
 | **Payload** | ~50 MB video, < 600 KB everything else |
 | **Hosting** | GitHub Pages, `main` branch root |
@@ -114,7 +114,7 @@ shared — useful when sending a figure to a co-author.
 | `?steps=2` | Pin the step-compression corridor on the two-step stage |
 | `?arch=0.55` | Freeze the architecture timeline at 55 % (any value in `0`–`1`) |
 
-Example: <https://visualgenmi.github.io/StepBridge-Page/?arch=0.62&theme=dark>
+Example: <https://pixctrol.github.io/StepBridge-Page/?arch=0.62&theme=dark>
 
 ---
 
@@ -136,7 +136,7 @@ Pages rebuilds automatically; the new version is live in about a minute.
 <br>
 
 1. Create the repository under the organisation.
-2. `git remote add origin https://github.com/VisualGenMi/StepBridge-Page.git`
+2. `git remote add origin https://github.com/PixCtrol/StepBridge-Page.git`
 3. `git push -u origin main`
 4. **Settings → Pages** → Source `Deploy from a branch` → Branch `main`, folder `/ (root)`.
 
@@ -517,7 +517,7 @@ The QA scripts drive a real Chrome over the DevTools protocol, so they catch
 layout and runtime problems that a static lint cannot.
 
 ```powershell
-node tools/qa.mjs https://visualgenmi.github.io/StepBridge-Page/
+node tools/qa.mjs https://pixctrol.github.io/StepBridge-Page/
 node tools/test-steps.mjs http://127.0.0.1:8899/
 node tools/test-perf.mjs  http://127.0.0.1:8899/
 ```
@@ -548,7 +548,7 @@ captures a single element — this is how every screenshot in `docs/` was made.
 <div align="center">
   <sub>MiLM Plus, Xiaomi Inc. · School of Computer Science, Wuhan University</sub>
   <br><br>
-  <a href="https://visualgenmi.github.io/StepBridge-Page/">Project page</a> ·
-  <a href="https://github.com/VisualGenMi/StepBridge">Code</a> ·
-  <a href="https://github.com/VisualGenMi">Organisation</a>
+  <a href="https://pixctrol.github.io/StepBridge-Page/">Project page</a> ·
+  <a href="https://github.com/PixCtrol/StepBridge">Code</a> ·
+  <a href="https://github.com/PixCtrol">Organisation</a>
 </div>
