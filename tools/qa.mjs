@@ -548,7 +548,7 @@ check("every local css/js reference is content-stamped", missingVersion.length =
 const brokenImgs = JSON.parse(await evaluate(`JSON.stringify([...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute("src")))`));
 check("the hero links to code and weights", await evaluate(`(() => {
   const hrefs = [...document.querySelectorAll(".cta-row a")].map((a) => a.getAttribute("href") || "");
-  return hrefs.some((h) => h.includes("github.com/VisualGenMi/StepBridge")) &&
+  return hrefs.some((h) => h.includes("github.com/PixCtrol/StepBridge")) &&
          hrefs.some((h) => h.includes("huggingface.co/VisualGenMi/StepBridge-2step-LoRA"));
 })()`));
 

@@ -93,7 +93,7 @@ No `npm install`, no build step, no framework. Edit the file, refresh.
 ## Quick start
 
 ```powershell
-cd StepBridge-Page
+cd StepBridge
 python -m http.server 8899 --bind 127.0.0.1
 # → http://127.0.0.1:8899/
 ```
@@ -135,13 +135,12 @@ Pages rebuilds automatically; the new version is live in about a minute.
 
 <br>
 
-1. Create the repository under the organisation.
-2. `git remote add origin https://github.com/PixCtrol/StepBridge.git`
-3. `git push -u origin main`
-4. **Settings → Pages** → Source `Deploy from a branch` → Branch `main`, folder `/ (root)`.
+The site is served from the `StepBridge` repository itself, not from a separate
+one: **Settings → Pages** → Source `Deploy from a branch` → Branch `main`, folder
+`/ (root)`. Pushing to `main` republishes the site.
 
 The free organisation plan only serves Pages from **public** repositories, which
-is why this repository is public while the code repository stays separate.
+is why the code repository is public.
 `.nojekyll` sits in the root so Jekyll does not reinterpret `assets/`.
 
 </details>
@@ -165,7 +164,7 @@ is simpler than adding collaborators one repository at a time.
 ## Repository layout
 
 ```
-StepBridge-Page/
+StepBridge/
 ├── index.html                 # the whole page: hero, 7 sections, JSON playlist
 ├── serve.cmd                  # one-click local server on Windows
 ├── .nojekyll                  # keep Jekyll out of assets/
