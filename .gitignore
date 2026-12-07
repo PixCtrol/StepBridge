@@ -41,3 +41,8 @@ latents/
 Thumbs.db
 .idea/
 .vscode/
+﻿# local preview / tooling
+*.pyc
+
+# the review-version PDF is not published
+assets/pdf/
