@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <a href="https://pixctrol.github.io/StepBridge-Page/">
+  <a href="https://pixctrol.github.io/StepBridge/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.svg">
       <img src="assets/brand/lockup-light.svg" width="392"
@@ -19,7 +19,7 @@
 </p>
 
 <p>
-  <a href="https://pixctrol.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Explore-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
+  <a href="https://pixctrol.github.io/StepBridge/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Explore-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
   <a href="#-release-status"><img src="https://img.shields.io/badge/INFERENCE-Released-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=python&logoColor=white" alt="Inference code released"></a>
   <a href="https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA"><img src="https://img.shields.io/badge/WEIGHTS-HuggingFace-c98a3f?style=for-the-badge&labelColor=0a0f1c&logo=huggingface&logoColor=white" alt="Weights on Hugging Face"></a>
 </p>
@@ -387,7 +387,7 @@ Code, checkpoints and materials are released under [CC BY-NC-SA 4.0](https://cre
   title        = {Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation},
   author       = {Song, Zhijun and Liu, Yinbo and Zhang, Peng and Zhou, Yang and Wang, Fei and Zhou, Daiguo and Luan, Jian},
   year         = {2027},
-  howpublished = {\url{https://pixctrol.github.io/StepBridge-Page/}}
+  howpublished = {\url{https://pixctrol.github.io/StepBridge/}}
 }
 ```
 
@@ -398,13 +398,13 @@ Code, checkpoints and materials are released under [CC BY-NC-SA 4.0](https://cre
 **MiLM Plus, Xiaomi Inc.** · **School of Computer Science, Wuhan University**
 
 - 🐛 Questions about the method or the release → open an [issue](https://github.com/PixCtrol/StepBridge/issues)
-- 📮 Correspondence → the corresponding author listed on the [project page](https://pixctrol.github.io/StepBridge-Page/)
+- 📮 Correspondence → the corresponding author listed on the [project page](https://pixctrol.github.io/StepBridge/)
 
 <br>
 
 <div align="center">
-  <a href="https://pixctrol.github.io/StepBridge-Page/">🌐 Project page</a> ·
-  <a href="https://github.com/PixCtrol/StepBridge-Page">🧩 Page source</a> ·
+  <a href="https://pixctrol.github.io/StepBridge/">🌐 Project page</a> ·
+  <a href="https://github.com/PixCtrol/StepBridge">🧩 Page source</a> ·
   <a href="https://github.com/PixCtrol">🏛 Organisation</a>
   <br><br>
   <sub>Figures and videos © the paper's authors.</sub>

@@ -13,7 +13,7 @@ import subprocess
 
 import imageio_ffmpeg
 
-ROOT = r"C:\Users\yinboliu\Documents\StepBridge\StepBridge-Page"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(os.path.dirname(ROOT), "videos_original")
 VID = os.path.join(ROOT, "assets", "videos")
 POSTER = os.path.join(ROOT, "assets", "posters")

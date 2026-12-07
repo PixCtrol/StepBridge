@@ -16,4 +16,4 @@ Kept deliberately thin, so the documented command in `examples/` is the same cod
 
 **Status.** The directory is a placeholder: the code is being prepared for
 release. See the [repository README](../README.md) for the method, the results
-and the [project page](https://pixctrol.github.io/StepBridge-Page/).
+and the [project page](https://pixctrol.github.io/StepBridge/).

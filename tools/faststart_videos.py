@@ -25,7 +25,7 @@ import sys
 
 import imageio_ffmpeg
 
-SITE = r"C:\Users\yinboliu\Documents\StepBridge\StepBridge-Page"
+SITE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VIDEOS = os.path.join(SITE, "assets", "videos")
 EXE = imageio_ffmpeg.get_ffmpeg_exe()
 
