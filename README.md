@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <a href="https://visualgenmi.github.io/StepBridge-Page/">
+  <a href="https://pixctrol.github.io/StepBridge-Page/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-dark.svg">
       <img src="assets/brand/lockup-light.svg" width="392"
@@ -19,29 +19,23 @@
 </p>
 
 <p>
-  <a href="https://visualgenmi.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Explore-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
-  <a href="#-release-status"><img src="https://img.shields.io/badge/CODE-Coming%20soon-c98a3f?style=for-the-badge&labelColor=0a0f1c&logo=python&logoColor=white" alt="Code status"></a>
+  <a href="https://pixctrol.github.io/StepBridge-Page/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Explore-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
+  <a href="#-release-status"><img src="https://img.shields.io/badge/INFERENCE-Released-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=python&logoColor=white" alt="Inference code released"></a>
+  <a href="https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA"><img src="https://img.shields.io/badge/WEIGHTS-HuggingFace-c98a3f?style=for-the-badge&labelColor=0a0f1c&logo=huggingface&logoColor=white" alt="Weights on Hugging Face"></a>
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/inference-2%20NFE-2b6cb0?style=flat-square" alt="2 NFE">
   <img src="https://img.shields.io/badge/latency-1.84%20s%2Fvideo-285FA6?style=flat-square" alt="1.84 s per video">
   <img src="https://img.shields.io/badge/auxiliary%20modules-0-4a4a8f?style=flat-square" alt="Zero auxiliary modules">
-  <img src="https://img.shields.io/badge/backbones-1.3B%20%C2%B7%2014B-6A63A8?style=flat-square" alt="1.3B and 14B">
+  <img src="https://img.shields.io/badge/backbones-1.3B%20%C2%B7%2014B-6A63A8?style=flat-square" alt="1.3B and 14B backbones">
   <img src="https://img.shields.io/badge/objectives-SMD%20%C2%B7%20DMD%20%C2%B7%20DMD2%20%C2%B7%20ADV%20%C2%B7%20rCM-c98a3f?style=flat-square" alt="Supported objectives">
 </p>
 
 <p><i>Two-step video distillation that keeps the trajectory in sight.<br>
-Adds nothing at inference — the deployed student is still a plain 2-NFE sampler.</i></p>
+Nothing is added at inference — the deployed student is still a plain 2-NFE sampler.</i></p>
 
 </div>
-
-> [!IMPORTANT]
-> **The full code will be uploaded to this repository.**
-> Training code, config and checkpoints are being prepared for release — the
-> folder structure above is in place, and every directory states what will land
-> in it. Until then, the [project page](https://visualgenmi.github.io/StepBridge-Page/)
-> carries the method, the figures, the tables and 15 side-by-side comparisons.
 
 <p align="center">
   <img src="assets/brand/banner-glow.png" width="100%" alt="StepBridge: unifying trajectory and distribution supervision for efficient two-step diffusion generation">
@@ -49,15 +43,37 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 
 ---
 
+## 🔥 News
+
+- **[2026-12]** Inference code and 2-step LoRA / 4-step bridge checkpoints released.
+- **[2026-12]** Paper in preparation — the project page carries the current write-up.
+- **[upcoming]** Training code and configs.
+
+---
+
+## ✅ TODO
+
+- [x] Release inference code
+- [ ] Release paper (arXiv)
+- [x] Release model checkpoints
+- [ ] Release training code
+
+---
+
 ## 🧭 Table of contents
 
-- 🎯 **[Why this exists](#-why-this-exists)** — what breaks when you ask for two steps
-- 📁 **[Repository layout](#-repository-layout)** — where each part will live
+- 🔥 **[News](#-news)** — latest updates
+- ✅ **[TODO](#-todo)** — release checklist
+- 🎯 **[Why this exists](#-why-this-exists)** — why two steps are hard, and why adding both losses fails
+- 🚀 **[Quickstart](#-quickstart)** — install, pick a weight, generate
+- 🧱 **[Weights](#-weights)** — seven two-step students, three four-step bridges
+- 📁 **[Repository layout](#-repository-layout)** — what ships today
 - 🛠 **[Method](#-method)** — interval-averaged OPD, endpoint anchoring, gradient coordination
-- 🔭 **[Pipeline](#-pipeline)** — which pieces train, which pieces ship
+- 🔭 **[Pipeline](#-pipeline)** — what trains, what ships
 - 📊 **[Results](#-results)** — five students, five seeds, one budget
 - ⚡ **[Efficiency](#-efficiency)** — where the 51× comes from
 - 📦 **[Release status](#-release-status)** — what is here, what is coming
+- 📜 **[License](#-license)** — non-commercial use
 - 📝 **[Citation](#-citation)** — BibTeX
 - 🤝 **[Contact](#-contact)** — who to ask
 
@@ -65,9 +81,8 @@ Adds nothing at inference — the deployed student is still a plain 2-NFE sample
 
 ## 🎯 Why this exists
 
-Compressing video generation into two steps leaves a student with almost no room
-to recover from error. Two kinds of teachers exist, and each holds only half of
-what the student needs.
+Two steps leave a student almost no room to recover from error. Two kinds of
+teacher are available, and each one supplies only half of what the student needs.
 
 <table>
 <tr>
@@ -75,64 +90,138 @@ what the student needs.
 
 #### ⚠️ The multi-step teacher
 
-Knows *how* to move, but is queried **off-policy** — along a path the student
+Knows **how** to move, but is queried *off-policy* — along a path the student
 never walks, at states the student never visits. Its supervision describes a
-trajectory that will not be the one deployed.
+trajectory that is not the one being deployed.
 
 </td>
 <td width="50%" valign="top">
 
 #### ⚠️ The few-step generator
 
-Knows *where* to land, but says nothing about the route. Matching its output
-distribution gives no per-step guidance, and its own failure modes get copied
-over.
+Knows **where** to land, but says nothing about the route. Matching its output
+distribution gives no per-step guidance, and its failure modes are copied over
+along with its strengths.
 
 </td>
 </tr>
 </table>
 
-The obvious fix — add both losses — actively **hurts**. At the measured probe the
-two gradients point **107.3° apart**, so the auxiliary term drags the update
-against the trajectory objective:
+The obvious fix — simply adding the two losses — makes things worse. At the probe
+we measured, the two gradients sit **107.3° apart**, so the auxiliary term pulls
+the update away from the trajectory objective:
 
+| Objective | VBench Total |
+| :-- | --: |
+| Anchor term alone | 82.40 |
+| Naive sum of both terms | 81.04 ↓ |
+| **StepBridge**, coordinated | **83.17** |
+
+---
+
+## 🚀 Quickstart
+
+```bash
+pip install -r requirements.txt
+
+# Two-step SMD student on Wan2.1-1.3B (base model and weights download automatically):
+python infer.py --weights VisualGenMi/StepBridge-2step-LoRA --model smd-wan2.1-1.3b-2step \
+    --prompt "A red kite flying over a green field." --output out.mp4
 ```
-naive sum   →  VBench Total 82.40 (anchor alone)  ↓  81.04
-StepBridge  →                                 →  83.17
-```
+
+`--weights` takes a HuggingFace repo id or a local directory, and `--model`
+selects the weight inside it. Every weight directory carries a
+`stepbridge_config.json`, so the sampler (Euler or renoise), the step count, the
+shift and the backbone convention are all picked up automatically. Prompt files,
+seeds and resolution overrides are documented in [`examples/`](examples/README.md).
+
+All released weights sample CFG-free on the rectified-flow grid (shift 5.0) and
+produce 81-frame 480×832 videos at 16 fps. The two-step students fuse a rank-256
+LoRA into the backbone in float32 at load time: no auxiliary modules and no extra
+forward passes at inference.
+
+> [!NOTE]
+> **Bit-exactness.** The released pipeline reproduces its reference latents exactly (max abs diff 0.0) for every released weight — verify with [`tools/compare_with_training.py`](tools/compare_with_training.py).
+
+---
+
+## 🧱 Weights
+
+### Two-step students — [VisualGenMi/StepBridge-2step-LoRA](https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA)
+
+| Weight | Student | Fuses onto | Size |
+| :-- | :-- | :-- | --: |
+| `smd-wan2.1-1.3b-2step` | [SMD](https://github.com/zjwfufu/SMD) | plain [Wan2.1-T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers) base | 0.7 GB |
+| `smd-wan2.1-14b-2step` | [SMD](https://github.com/zjwfufu/SMD) | plain [Wan2.1-T2V-14B](https://huggingface.co/Wan-AI/Wan2.1-T2V-14B-Diffusers) base | 2.3 GB |
+| `dmd-wan2.1-1.3b-2step` | [DMD](https://arxiv.org/abs/2311.18828) | `dmd-wan2.1-1.3b-4step` bridge (auto-downloaded) | 0.7 GB |
+| `dmd-wan2.1-14b-2step` | [DMD](https://arxiv.org/abs/2311.18828) | `dmd-wan2.1-14b-4step` bridge (auto-downloaded) | 2.3 GB |
+| `dmd2-wan2.1-1.3b-2step` | [DMD2](https://tianweiy.github.io/dmd2/) | `dmd2-wan2.1-1.3b-4step` bridge (auto-downloaded) | 0.7 GB |
+| `adv-wan2.1-1.3b-2step` | [ADV](https://adaptive-video-distillation.github.io/) | ADV official four-step generator, converted (see below) | 0.7 GB |
+| `rcm-wan2.1-1.3b-2step` | [rCM](https://research.nvidia.com/labs/dir/rcm) | rCM official four-step checkpoint, converted (see below) | 0.7 GB |
+
+The SMD students ship the SMD four-step initialisation merged into their LoRA
+parameters, so they fuse onto the plain base model directly. The DMD and DMD2
+students are LoRAs **relative to their four-step bridge backbones**: fusing them
+onto the plain base would silently mix two weight sets, so the config prevents it
+by pointing at the bridge repo. The ADV and rCM students are adapters relative to
+the official checkpoints released by their authors, which we do not redistribute:
+
+* ADV generator — [adaptive-video-distillation/ADV](https://huggingface.co/adaptive-video-distillation/ADV)
+  (`model.pt`) → `python tools/convert_backbone.py --format adv --src model.pt --out adv_generator_4step_bf16.safetensors`
+* rCM checkpoint — [worstcoder/Wan](https://huggingface.co/worstcoder/Wan)
+  (`rCM_Wan2.1_T2V_1.3B_480p.pt`) → `python tools/convert_backbone.py --format rcm --src rCM_Wan2.1_T2V_1.3B_480p.pt --out rcm_wan2.1_1.3b_4step_bf16.safetensors`
+
+Pass the converted file with `--backbone`. The SMD four-step LoRAs that the
+students start from are hosted at
+[zjwfufu/SMD-Wan2.1-1.3B](https://huggingface.co/zjwfufu/SMD-Wan2.1-1.3B) and
+[zjwfufu/SMD-Wan2.1-14B](https://huggingface.co/zjwfufu/SMD-Wan2.1-14B); they are
+already merged into our adapters and are **not** needed at inference.
+
+### Four-step bridges — [VisualGenMi/StepBridge-4step-bridge](https://huggingface.co/VisualGenMi/StepBridge-4step-bridge)
+
+Standalone few-step generators, and the fusion backbones used above.
+
+| Weight | Method | Sampler | Size |
+| :-- | :-- | :-- | --: |
+| `dmd-wan2.1-1.3b-4step` | DMD | renoise | 5.5 GB |
+| `dmd-wan2.1-14b-4step` | DMD | renoise | 54 GB (2 shards) |
+| `dmd2-wan2.1-1.3b-4step` | DMD2 | euler | 2.8 GB |
+
+The DMD bridges need the renoise sampler (plain Euler turns outputs cartoonish)
+and the original-Wan sinusoidal timestep embedding; both are set from the config
+automatically. The 14B bridge exceeds the Hub's 50 GB per-file limit, so it ships
+as two fp32 shards (`model-0000X-of-00002.safetensors` plus
+`model.safetensors.index.json`). Usage is unchanged: the loader merges the shards
+through the index.
 
 ---
 
 ## 📁 Repository layout
 
-The skeleton is in place and each folder carries a short README describing what
-will land there, so nothing is a mystery when the code arrives.
+The inference release is complete. The training-side folders carry a short README
+describing what will land in them.
 
 ```
 StepBridge/
-├── configs/            one YAML per experiment (SMD, DMD, DMD2, ADV, rCM; 1.3B and 14B)
-├── stepbridge/         the importable package
-│   ├── models/         DiT wrappers, the training-only Pivot decoder, the estimators
-│   ├── distill/        OPD · endpoint anchoring · gradient coordination
-│   ├── data/           fixed prompt set, latent cache, frame conventions
-│   └── utils/          sampling, distributed helpers, logging, seeding
-├── scripts/            thin entry points: train, infer, evaluate, prepare latents
+├── stepbridge/         the importable inference package
+│   ├── pipeline.py     WanPipeline: assembly, fusion, sampling, decode
+│   ├── schedule.py     rectified-flow grid · Euler and renoise samplers
+│   ├── weights.py      key conversion · backbone loading · LoRA fusion
+│   └── config.py       stepbridge_config.json resolution
+├── infer.py            CLI: one prompt, or a prompt file, to mp4
+├── tools/              backbone conversion · bit-comparison harness
 ├── examples/           copy-paste commands, one per workflow
-├── docs/               longer notes on the method and the gradient geometry
-├── assets/             brand art and the figures used by this README
-└── tools/              figure / table / banner builders for the project page
+├── configs/            one YAML per experiment — with the training release
+├── scripts/            training entry points — with the training release
+├── docs/               longer notes on the method — with the training release
+└── assets/             brand art and the figures used by this README
 ```
-
-| Folder | Filled |
-| :-- | :-- |
-| `assets/` | ✅ complete |
-| `configs/`, `stepbridge/`, `scripts/`, `examples/`, `docs/` | ⏳ with the release |
 
 ---
 
 ## 🛠 Method
 
-Three pieces, each answering one of those failures.
+Three pieces, one for each failure above.
 
 <table>
 <tr>
@@ -140,29 +229,29 @@ Three pieces, each answering one of those failures.
 
 #### 1️⃣ Interval-averaged OPD
 
-A training-only boundary-preserving Pivot path exposes intermediate states
+A training-only, boundary-preserving Pivot path exposes intermediate states
 *inside* one coarse Euler step, so the teacher is queried at states the student
 actually reaches.
 
 The student matches the teacher's **mean velocity over a finite window**, not an
-instantaneous slope. As `w → 0` this recovers ordinary point-wise supervision.
+instantaneous slope. As `w → 0`, this recovers ordinary point-wise supervision.
 
 </td>
 <td width="33%" valign="top">
 
 #### 2️⃣ Anchored endpoint matching
 
-A frozen four-step generator supplies reference samples; a second estimator
-tracks the student's own endpoint distribution. Their denoised-prediction gap
-becomes the pseudo-gradient, anchoring **where** the student lands — never a
-per-step target.
+A frozen four-step generator supplies reference samples, and a second estimator
+tracks the student's own endpoint distribution. The gap between their denoised
+predictions becomes the pseudo-gradient, anchoring **where** the student lands —
+never a per-step target.
 
 </td>
 <td width="33%" valign="top">
 
 #### 3️⃣ Gradient coordination
 
-A norm controller sets the effective DMD weight; asymmetric projection removes
+A norm controller sets the effective DMD weight, and asymmetric projection removes
 only the component of the auxiliary gradient that opposes OPD.
 
 The trajectory direction is **never modified**.
@@ -178,9 +267,9 @@ g~_D    = g_D − βs · min(0, g_Oᵀ g_D) / (‖g_O‖² + ε) · g_O
 g_total = g_O + λ_eff · g~_D
 ```
 
-`g_O` is OPD, `g_D` is DMD. Only the part of `g_D` that points *backwards* along
-`g_O` is removed — which is exactly why the gain survives a conflict that a plain
-sum cannot.
+Here `g_O` is OPD and `g_D` is DMD. Only the part of `g_D` that points *backwards*
+along `g_O` is removed — which is exactly why the gain survives a conflict that a
+plain sum cannot.
 
 ---
 
@@ -205,73 +294,19 @@ sum cannot.
 
 <br>
 
-**Left panel — trajectory supervision.** The teacher is queried along the trajectory the
-student actually walks. `Pivot` exposes the intermediate states inside one coarse Euler
-interval, and the target is the teacher's **interval-averaged** velocity `v̄` over that
-window rather than an instantaneous slope. `L_OPD` is assembled here.
+**Left panel — trajectory supervision.** The teacher is queried along the trajectory
+the student actually walks. `Pivot` exposes the intermediate states inside one coarse
+Euler interval, and the target is the teacher's **interval-averaged** velocity `v̄`
+over that window rather than an instantaneous slope. `L_OPD` is assembled here.
 
 **Right panel — endpoint anchoring.** Two score networks read the student's sample: a
-*Fake* one that tracks the student's own output distribution and an *Anchor* one built
-from the frozen few-step generator. Their denoised predictions differ, and that difference
-`g_DMD = (x̂_0,F − x̂_0,A) / ν(y)` becomes the pseudo-gradient that fixes *where* the
-student lands.
+*Fake* one that tracks the student's own output distribution, and an *Anchor* one built
+from the frozen few-step generator. Their denoised predictions differ, and that
+difference `g_DMD = (x̂_0,F − x̂_0,A) / ν(y)` becomes the pseudo-gradient that fixes
+*where* the student lands.
 
-**The `Step-Bridge` strip** at the bottom left is the whole idea in one line: two strides
-over a dashed chord.
-
-</details>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-#### 🧪 Training-time only
-
-- 🏔 the frozen multi-step teacher
-- 📐 the frozen few-step generator — which also **initialises** the student
-- 🛰 the Pivot decoder that exposes intra-interval states
-- 🎚 two auxiliary score networks behind the DMD pseudo-gradient
-
-</td>
-<td width="50%" valign="top">
-
-#### 🚀 Shipped
-
-- ✅ the two-step student, and nothing else
-- ✅ same sampler, same **2 NFE**, same memory
-- ✅ no extra heads, no extra forward passes
-- ✅ drop-in on top of an existing student
-
-</td>
-</tr>
-</table>
-
-<br>
-
-<p align="center">
-  <img src="assets/figures/method.webp" width="100%" alt="Top: a latent corridor whose rings mark network evaluations at 50, 4 and 2 steps. Bottom: three rails — 50-step teacher, 2-step student, frozen 4-step reference — with two-way velocity beams between student and teacher">
-</p>
-
-<p align="center">
-  <sub>An animated reading of the same figure on the
-  <a href="https://visualgenmi.github.io/StepBridge-Page/#method">project page</a> —
-  one clock, two-way queries, interval targets.</sub>
-</p>
-
-<details>
-<summary><b>How the animation maps onto the paper figure</b></summary>
-
-<br>
-
-**Point supervision → interval supervision.** Each coarse step contains a window of width
-`w`; the target is the secant `v̄ = (x̂(α+w) − x̂(α)) / (wΔσ)` across the whole window, not
-a tangent at one point.
-
-**Two-way queries.** The student proposes the window midpoint; the teacher answers with its
-velocity there. Supervision follows the student's own states instead of a fixed schedule.
-
-**One clock.** Teacher, student and reference share a single σ = 1 → 0 progress, so equal
-time with different step counts becomes visible rather than asserted.
+**The `Step-Bridge` strip** at the bottom left is the whole idea in one line: two
+strides over a dashed chord.
 
 </details>
 
@@ -279,43 +314,19 @@ time with different step counts becomes visible rather than asserted.
 
 ## 📊 Results
 
-VBench Total at two steps, five seeds. Each row is the student's own score before
-and after StepBridge — the inference budget never changes.
+VBench Total at two steps over five seeds. Each row is the student's own score
+before and after StepBridge; the inference budget never changes.
 
 | Student | Two-step | + StepBridge | Δ | Gap recovered |
-| :-- | --: | --: | --: | --: |
+| :-- | --: | --: | --: | :-- |
 | **[SMD](https://zjwfufu.github.io/SMD-Page/)** | 81.02 | **83.17** | +2.15 | 66.8 % |
 | **[DMD](https://arxiv.org/abs/2311.18828)** | 82.74 | **83.78** | +1.04 | 106 % · beats 4-step 83.72 |
 | **[DMD2](https://tianweiy.github.io/dmd2/)** | 83.13 | **83.31** | +0.18 | 15.9 % |
 | **[ADV](https://adaptive-video-distillation.github.io/)** | 80.44 | **81.22** | +0.78 | 60.0 % |
 | **[rCM](https://research.nvidia.com/labs/dir/rcm)** | 83.51 | **84.19** | +0.68 | 76.4 % |
 
-<p align="center">
-  <img src="assets/figures/results.webp" width="100%" alt="Five delta cards for SMD, DMD, DMD2, ADV and rCM">
-</p>
-
-**Reading it**
-
-- 🟦 purely trajectory-based students (SMD, ADV, rCM) gain the most — they were
-  the ones missing a landing target;
-- 🟧 distribution-based students (DMD, DMD2) gain less but never regress; DMD
-  ends up above its own **four-step** reference;
-- 🟪 on the 14B backbone the SMD student recovers **94.3 %** of its four-step gap.
-
-<br>
-
-#### 🔗 The baselines we build on
-
-Each two-step student is taken **as released by its own authors** and only the
-training loop changes, so the comparison is like-for-like.
-
-| Method | Full name | Where |
-| :-- | :-- | :-- |
-| **SMD** | Simplifying and Improving On-Policy Distillation for Few-Step Diffusion | [project page](https://zjwfufu.github.io/SMD-Page/) · [code](https://github.com/zjwfufu/SMD) · [arXiv 2610.18472](https://arxiv.org/abs/2610.18472) |
-| **DMD** | One-step Diffusion with Distribution Matching Distillation | [arXiv 2311.18828](https://arxiv.org/abs/2311.18828) · [code](https://github.com/tianweiy/DMD2) |
-| **DMD2** | Improved Distribution Matching Distillation for Fast Image Synthesis | [project page](https://tianweiy.github.io/dmd2/) · [code](https://github.com/tianweiy/DMD2) · [arXiv 2405.14867](https://arxiv.org/abs/2405.14867) |
-| **ADV** | Adaptive Video Distillation: Mitigating Oversaturation and Temporal Collapse in Few-Step Generation | [project page](https://adaptive-video-distillation.github.io/) · [code](https://github.com/yuyangyou/Adaptive-Video-Distillation) · [arXiv 2603.21864](https://arxiv.org/abs/2603.21864) |
-| **rCM** | Large Scale Diffusion Distillation via Score-Regularized Continuous-Time Consistency | [project page](https://research.nvidia.com/labs/dir/rcm) · [code](https://github.com/NVlabs/rcm) · [arXiv 2510.08431](https://arxiv.org/abs/2510.08431) |
+Each two-step student is taken **as released by its own authors**, and only the
+training loop changes, so the comparison stays like-for-like.
 
 ---
 
@@ -330,7 +341,7 @@ training loop changes, so the comparison is like-for-like.
 | Speed-up over the teacher | **×51** |
 | Auxiliary modules at inference | **0** |
 
-Nothing in the table is paid for by StepBridge: the third row is the *base*
+None of these numbers is paid for by StepBridge. The memory figure is the *base*
 student's footprint, unchanged.
 
 ---
@@ -340,26 +351,32 @@ student's footprint, unchanged.
 | | |
 | :-- | :-- |
 | 📄 Paper | in preparation — the project page carries the current write-up |
-| 💻 Code | **will be uploaded to this repository** once it is packaged |
-| ⚙️ Configs | uploaded together with the code |
-| 🧱 Checkpoints | uploaded together with the code |
+| 💻 Inference code | **released** — `stepbridge/`, `infer.py`, `tools/` |
+| 🧱 Checkpoints | **released** — [2-step LoRAs](https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA) · [4-step bridges](https://huggingface.co/VisualGenMi/StepBridge-4step-bridge) |
+| ⚙️ Training code and configs | with the training release |
 
-The release is one upload, not a trickle: training code, configs, and
-checkpoints will all land here at the same time, so a clone at that point
-reproduces the tables end to end.
+The inference release reproduces the training pipeline bit-exactly on the released
+latents. The training release will follow as a single upload — training code and
+configs landing together — so that a clone at that point reproduces the training
+runs end to end. Scoring uses the public [VBench](https://github.com/Vchitect/VBench) pipeline as-is.
 
-Meanwhile, the project page has the full method, every figure, the ablation
-tables and **15 side-by-side video comparisons**:
+<br>
 
 <p align="center">
-  <a href="https://visualgenmi.github.io/StepBridge-Page/">
-    <img src="assets/figures/video-wall.webp" width="100%" alt="Six side-by-side comparisons: the base two-step student on the left of each cell, its StepBridge counterpart on the right">
-  </a>
+  <img src="assets/figures/figure1.webp" width="100%" alt="Qualitative comparison of two-step video generation across SMD, DMD and DMD2; each pair shows the base student and its StepBridge-enhanced counterpart under matched prompts and initial noise">
 </p>
 
 <p align="center">
-  <a href="https://visualgenmi.github.io/StepBridge-Page/"><b>→ visualgenmi.github.io/StepBridge-Page</b></a>
+  <sub><b>Figure 1.</b> Qualitative comparison of two-step video generation across
+  SMD, DMD and DMD2. Each pair shows the base student and its StepBridge-enhanced
+  counterpart under matched prompts and initial noise.</sub>
 </p>
+
+---
+
+## 📜 License
+
+Code, checkpoints and materials are released under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial use only**, with attribution, and derivatives under the same license. For commercial licensing, see [Contact](#-contact). Third-party components (the Wan2.1 base models; the SMD, DMD, DMD2, ADV and rCM checkpoints and code) remain under their original licenses.
 
 ---
 
@@ -370,7 +387,7 @@ tables and **15 side-by-side video comparisons**:
   title        = {Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation},
   author       = {Song, Zhijun and Liu, Yinbo and Zhang, Peng and Zhou, Yang and Wang, Fei and Zhou, Daiguo and Luan, Jian},
   year         = {2027},
-  howpublished = {\url{https://visualgenmi.github.io/StepBridge-Page/}}
+  howpublished = {\url{https://pixctrol.github.io/StepBridge-Page/}}
 }
 ```
 
@@ -380,15 +397,15 @@ tables and **15 side-by-side video comparisons**:
 
 **MiLM Plus, Xiaomi Inc.** · **School of Computer Science, Wuhan University**
 
-- 🐛 questions about the method or the release → open an [issue](https://github.com/VisualGenMi/StepBridge/issues)
-- 📮 correspondence → the corresponding author listed on the [project page](https://visualgenmi.github.io/StepBridge-Page/)
+- 🐛 Questions about the method or the release → open an [issue](https://github.com/PixCtrol/StepBridge/issues)
+- 📮 Correspondence → the corresponding author listed on the [project page](https://pixctrol.github.io/StepBridge-Page/)
 
 <br>
 
 <div align="center">
-  <a href="https://visualgenmi.github.io/StepBridge-Page/">🌐 Project page</a> ·
-  <a href="https://github.com/VisualGenMi/StepBridge-Page">🧩 Page source</a> ·
-  <a href="https://github.com/VisualGenMi">🏛 Organisation</a>
+  <a href="https://pixctrol.github.io/StepBridge-Page/">🌐 Project page</a> ·
+  <a href="https://github.com/PixCtrol/StepBridge-Page">🧩 Page source</a> ·
+  <a href="https://github.com/PixCtrol">🏛 Organisation</a>
   <br><br>
   <sub>Figures and videos © the paper's authors.</sub>
 </div>

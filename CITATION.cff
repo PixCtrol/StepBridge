@@ -28,5 +28,5 @@ keywords:
   - video generation
   - distribution matching
   - on-policy distillation
-repository-code: "https://github.com/VisualGenMi/StepBridge"
-url: "https://visualgenmi.github.io/StepBridge-Page/"
+repository-code: "https://github.com/PixCtrol/StepBridge"
+url: "https://pixctrol.github.io/StepBridge-Page/"

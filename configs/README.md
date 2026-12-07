@@ -15,4 +15,4 @@ Every config names its `teacher`, its `reference` (the frozen four-step generato
 
 **Status.** The directory is a placeholder: the code is being prepared for
 release. See the [repository README](../README.md) for the method, the results
-and the [project page](https://visualgenmi.github.io/StepBridge-Page/).
+and the [project page](https://pixctrol.github.io/StepBridge-Page/).
