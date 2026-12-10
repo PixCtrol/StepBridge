@@ -22,6 +22,7 @@
   <a href="https://pixctrol.github.io/StepBridge/"><img src="https://img.shields.io/badge/PROJECT%20PAGE-Explore-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=githubpages&logoColor=white" alt="Project page"></a>
   <a href="#-release-status"><img src="https://img.shields.io/badge/INFERENCE-Released-2f7d4f?style=for-the-badge&labelColor=0a0f1c&logo=python&logoColor=white" alt="Inference code released"></a>
   <a href="https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA"><img src="https://img.shields.io/badge/WEIGHTS-HuggingFace-c98a3f?style=for-the-badge&labelColor=0a0f1c&logo=huggingface&logoColor=white" alt="Weights on Hugging Face"></a>
+  <a href="https://arxiv.org/abs/2612.12794"><img src="https://img.shields.io/badge/PAPER-arXiv%202612.12794-b31b1b?style=for-the-badge&labelColor=0a0f1c&logo=arxiv&logoColor=white" alt="Paper on arXiv"></a>
 </p>
 
 <p>
@@ -45,8 +46,8 @@ Nothing is added at inference — the deployed student is still a plain 2-NFE sa
 
 ## 🔥 News
 
+- **[2026-12]** **[Paper on arXiv](https://arxiv.org/abs/2612.12794)** — arXiv:2612.12794, cs.CV.
 - **[2026-12]** Inference code and 2-step LoRA / 4-step bridge checkpoints released.
-- **[2026-12]** Paper in preparation — the project page carries the current write-up.
 - **[upcoming]** Training code and configs.
 
 ---
@@ -54,7 +55,7 @@ Nothing is added at inference — the deployed student is still a plain 2-NFE sa
 ## ✅ TODO
 
 - [x] Release inference code
-- [ ] Release paper (arXiv)
+- [x] Release paper (arXiv)
 - [x] Release model checkpoints
 - [ ] Release training code
 
@@ -350,7 +351,7 @@ student's footprint, unchanged.
 
 | | |
 | :-- | :-- |
-| 📄 Paper | in preparation — the project page carries the current write-up |
+| 📄 Paper | **released** — [arXiv 2612.12794](https://arxiv.org/abs/2612.12794) · [project page](https://pixctrol.github.io/StepBridge/) |
 | 💻 Inference code | **released** — `stepbridge/`, `infer.py`, `tools/` |
 | 🧱 Checkpoints | **released** — [2-step LoRAs](https://huggingface.co/VisualGenMi/StepBridge-2step-LoRA) · [4-step bridges](https://huggingface.co/VisualGenMi/StepBridge-4step-bridge) |
 | ⚙️ Training code and configs | with the training release |
@@ -387,6 +388,9 @@ Code, checkpoints and materials are released under [CC BY-NC-SA 4.0](https://cre
   title        = {Unifying Trajectory and Distribution Supervision for Efficient Two-Step Diffusion Generation},
   author       = {Song, Zhijun and Liu, Yinbo and Zhang, Peng and Zhou, Yang and Wang, Fei and Zhou, Daiguo and Luan, Jian},
   year         = {2027},
+  eprint       = {2612.12794},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CV},
   howpublished = {\url{https://pixctrol.github.io/StepBridge/}}
 }
 ```

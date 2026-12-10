@@ -79,10 +79,9 @@ No `npm install`, no build step, no framework. Edit the file, refresh.
 </td>
 <td width="50%">
 
-> **Paper.** Not published here yet. The only PDF in hand is the anonymous
-> review version, which carries a *confidential* header on every page, so it is
-> deliberately kept out of this repository (see `.gitignore`).
-> The hero button reads **Paper · Soon** until a public version exists.
+> **Paper.** Published on arXiv: <https://arxiv.org/abs/2612.12794>. The PDF is
+> still not vendored into this repository — the arXiv page is the canonical
+> copy — but the hero **Paper** button now links straight to it.
 
 </td>
 </tr>

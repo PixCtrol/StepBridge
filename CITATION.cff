@@ -30,3 +30,7 @@ keywords:
   - on-policy distillation
 repository-code: "https://github.com/PixCtrol/StepBridge"
 url: "https://pixctrol.github.io/StepBridge/"
+identifiers:
+  - type: other
+    value: "arXiv:2612.12794"
+    description: "arXiv preprint"
